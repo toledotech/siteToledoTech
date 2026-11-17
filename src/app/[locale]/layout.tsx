@@ -1,8 +1,21 @@
 import type { Metadata } from "next";
+import { Inter, Sora } from "next/font/google";
 import { notFound } from "next/navigation";
 
 import "../globals.css";
 import { isLocale, locales } from "@/i18n/config";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const sora = Sora({
+  subsets: ["latin"],
+  variable: "--font-sora",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -27,7 +40,7 @@ export default async function LocaleLayout({
   }
 
   return (
-    <html lang={locale}>
+    <html lang={locale} className={`${inter.variable} ${sora.variable}`}>
       <body>{children}</body>
     </html>
   );
