@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ToledoTech Digital Hub
 
-## Getting Started
+Fundação do site institucional bilíngue da ToledoTech, construída com Next.js, TypeScript, Tailwind CSS e shadcn/ui.
 
-First, run the development server:
+## Requisitos
+
+- Node.js 22 ou superior
+- npm 10 ou superior
+
+## Instalação
+
+```bash
+npm install
+```
+
+No Windows, se a política do PowerShell bloquear `npm.ps1`, use `npm.cmd` no lugar de `npm`.
+
+Copie `.env.example` para `.env.local` e preencha somente as variáveis necessárias para a fase em execução. Nunca versione `.env.local`.
+
+## Comandos
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run lint
+npm run build
+npm run start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+O servidor de desenvolvimento fica disponível em `http://localhost:3000`. A rota raiz redireciona para `/pt-BR`; a versão em inglês estará em `/en`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Estrutura
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```text
+src/
+  app/[locale]/       # Rotas e layout por idioma
+  components/
+    layout/           # Estrutura compartilhada da interface
+    sections/         # Seções institucionais reutilizáveis
+    ui/               # Componentes shadcn/ui
+  config/             # Configurações estáveis do produto
+  i18n/               # Locales e mensagens tipadas
+  lib/                # Utilitários de baixo nível
+  services/supabase/  # Futura integração de dados
+```
 
-## Learn More
+## Internacionalização
 
-To learn more about Next.js, take a look at the following resources:
+Os idiomas suportados são `pt-BR` (padrão) e `en`. O roteamento utiliza o segmento `[locale]`, configurado em `src/i18n/config.ts`, e `src/proxy.ts` direciona rotas sem idioma ao idioma padrão.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Supabase e Vercel
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+As variáveis necessárias para Supabase estão declaradas em `.env.example`, sem valores sensíveis. A integração de cliente, autenticação e persistência será adicionada apenas na fase de backend. O projeto está pronto para deploy na Vercel sem configuração adicional.
 
-## Deploy on Vercel
+## Estado atual
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Esta entrega contém somente a fundação técnica. A interface institucional, conteúdo, logotipo e componentes de página permanecem deliberadamente fora desta fase.

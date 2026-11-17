@@ -13,6 +13,20 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  {
+    files: ["**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.name='useEffect'], CallExpression[callee.property.name='useEffect']",
+          message:
+            "Não use useEffect diretamente. Prefira estado derivado, handlers de evento, bibliotecas de dados ou useMountEffect.",
+        },
+      ],
+    },
+  },
 ]);
 
 export default eslintConfig;
