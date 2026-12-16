@@ -47,7 +47,7 @@ export function Header({ nav, cta, ui }: HeaderProps) {
     <header onKeyDown={closeOnEscape} className="surface-dark sticky top-0 z-40 border-b border-border">
       <Container className="flex min-h-18 items-center justify-between gap-4">
         <Link href="/" onClick={close} className="rounded-sm py-2">
-          <Logo provisionalLabel={ui.provisionalLogo} />
+          <Logo />
         </Link>
 
         <nav aria-label={ui.primaryNav} className="hidden lg:block">

@@ -13,7 +13,7 @@ export function Footer({ t }: { t: Messages }) {
       <Container className="flex flex-col gap-10 py-12">
         <div className="flex flex-col justify-between gap-8 md:flex-row">
           <div className="flex max-w-sm flex-col items-start gap-3">
-            <Logo provisionalLabel={t.ui.provisionalLogo} />
+            <Logo />
             <p className="text-sm text-muted-foreground">{t.footer.tagline}</p>
             <a href={buildWhatsAppUrl()} target="_blank" rel="noopener noreferrer" className={linkClass}>
               WhatsApp {whatsappDisplay}
