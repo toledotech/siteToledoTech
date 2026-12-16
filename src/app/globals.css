@@ -227,7 +227,7 @@ html[data-motion="paused"] [data-continuous] *,
 }
 
 /* Quem chega pelo teclado não espera a animação para ver o foco. */
-[data-reveal]:focus-within {
+[data-reveal]:has(:focus-visible) {
   opacity: 1;
   transform: none;
   transition: none;
