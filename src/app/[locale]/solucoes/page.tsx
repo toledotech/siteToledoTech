@@ -35,6 +35,11 @@ export default async function SolutionsPage({ params }: PageProps<"/[locale]/sol
           </RevealContainer>
         </section>
       ))}
+      <section className="surface-navy section-space" aria-labelledby="value-title">
+        <RevealContainer>
+          <SectionHeading id="value-title" title={t.institutional.valueProposition.title} description={t.institutional.valueProposition.statement} />
+        </RevealContainer>
+      </section>
       <section className="surface-white section-space" aria-labelledby="areas-title">
         <RevealContainer className="flex flex-col gap-10">
           <SectionHeading id="areas-title" title={t.institutional.areas.title} description={t.institutional.areas.lead} />
