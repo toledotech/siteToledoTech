@@ -1,5 +1,200 @@
+import type { Interest } from "@/lib/diagnosis";
+
+const interestLabels: Record<Interest, string> = {
+  ai: "Inteligência artificial aplicada",
+  automation: "Automação e integração",
+  systems: "Desenvolvimento de sistemas",
+  consulting: "Consultoria e diagnóstico",
+  guidance: "Ainda não sei, preciso de orientação",
+};
+
 const ptBR = {
   locale: "pt-BR",
+  nav: [
+    { href: "/", label: "Início" },
+    { href: "/solucoes", label: "Soluções" },
+    { href: "/sobre", label: "Sobre nós" },
+    { href: "/portfolio", label: "Portfólio" },
+    { href: "/contato", label: "Contato" },
+  ],
+  cta: { href: "/contato#diagnostico", label: "Solicitar diagnóstico" },
+  ui: {
+    skipLink: "Pular para o conteúdo",
+    primaryNav: "Navegação principal",
+    footerNav: "Navegação do rodapé",
+    openMenu: "Abrir menu",
+    closeMenu: "Fechar menu",
+    pauseMotion: "Pausar animações",
+    provisionalLogo: "logo provisória",
+  },
+  footer: {
+    tagline: "Soluções Integradas em Tecnologia",
+    privacy: "Política de privacidade",
+    rights: "ToledoTech. Todos os direitos reservados.",
+  },
+  hero: {
+    kicker: "Tecnologia com propósito",
+    title: ["Problemas reais.", "Soluções inteligentes."],
+    lead: "Transformamos desafios empresariais em oportunidades através de inteligência artificial, automação e soluções tecnológicas personalizadas.",
+    secondary: { href: "/solucoes", label: "Conhecer as soluções" },
+  },
+  challenges: {
+    title: "Sua empresa enfrenta algum desses desafios?",
+    items: [
+      { title: "Processos manuais e repetitivos", description: "Tarefas feitas à mão que consomem o tempo da equipe e abrem espaço para erro." },
+      { title: "Sistemas que não se comunicam", description: "A mesma informação digitada em vários lugares e números que não batem." },
+      { title: "Atendimento sobrecarregado", description: "Clientes esperando resposta enquanto a equipe repete as mesmas orientações." },
+      { title: "Dificuldade para crescer", description: "A operação atual não acompanha o aumento de demanda sem aumentar o retrabalho." },
+    ],
+  },
+  solutions: {
+    title: "Tecnologia que transforma negócios",
+    lead: "Quatro frentes, combinadas conforme o problema de cada empresa.",
+    exampleLabel: "Exemplo ilustrativo",
+    items: [
+      {
+        id: "inteligencia-artificial",
+        title: "Inteligência artificial aplicada",
+        description: "Agentes, assistentes virtuais, atendimento automatizado, análise de informações e IA dentro dos processos da empresa.",
+        details: ["Assistentes e agentes para atendimento", "Análise de informações e documentos", "IA integrada aos processos existentes"],
+        example: "Um assistente responde as perguntas frequentes e encaminha à equipe os casos que exigem decisão.",
+      },
+      {
+        id: "automacao",
+        title: "Automação e integração",
+        description: "Automação de tarefas repetitivas e de processos, com os seus sistemas trocando informação entre si.",
+        details: ["Automação de rotinas", "Integração entre sistemas", "Menos digitação duplicada"],
+        example: "Um pedido registrado uma única vez alimenta o financeiro e o controle de entregas.",
+      },
+      {
+        id: "sistemas",
+        title: "Desenvolvimento de sistemas",
+        description: "Sistemas personalizados, plataformas web, aplicativos e soluções digitais feitos para a sua operação.",
+        details: ["Sistemas sob medida", "Plataformas web", "Aplicativos"],
+        example: "Uma plataforma web substitui planilhas soltas por um cadastro único com perfis de acesso.",
+      },
+      {
+        id: "diagnostico",
+        title: "Consultoria e diagnóstico tecnológico",
+        description: "Identificação de gargalos e oportunidades, análise de processos e planejamento tecnológico.",
+        details: ["Mapeamento de gargalos", "Análise de processos", "Plano de prioridades"],
+        example: "Antes de desenvolver qualquer coisa, mapeamos o processo e apontamos por onde começar.",
+      },
+    ],
+  },
+  method: {
+    title: "Do problema à solução",
+    steps: [
+      { title: "Entender o negócio", description: "Como a empresa trabalha, o que trava e o que importa resolver." },
+      { title: "Identificar oportunidades", description: "Onde a tecnologia traz ganho real e onde não vale o investimento." },
+      { title: "Desenvolver a solução", description: "Construção em etapas, com o que foi combinado como referência." },
+      { title: "Validar e acompanhar", description: "Uso no dia a dia, ajustes e evolução junto com a empresa." },
+    ],
+  },
+  ecosystem: {
+    title: "Um ecossistema. Múltiplas possibilidades.",
+    lead: "Seis unidades que se complementam. O ToledoTech HUB é a plataforma que conecta conhecimento, ferramentas, pessoas e oportunidades entre elas.",
+    units: [
+      { name: "TT Intelligence", description: "Inteligência aplicada, agentes inteligentes, IA generativa e soluções cognitivas." },
+      { name: "TT Solutions", description: "Desenvolvimento de sistemas personalizados e soluções digitais empresariais." },
+      { name: "TT Products", description: "Produtos próprios, plataformas e softwares ToledoTech." },
+      { name: "TT Connect", description: "Conectividade, integração de sistemas e automação de processos." },
+      { name: "TT Academy", description: "Educação, capacitação e formação tecnológica." },
+      { name: "TT Labs", description: "Pesquisa, experimentação e desenvolvimento de novas tecnologias." },
+    ],
+  },
+  portfolio: {
+    title: "Soluções que ganham vida",
+    lead: "Produtos próprios e projetos desenvolvidos, cada um no seu estágio atual.",
+    imagePlaceholder: "Imagem provisória para homologação",
+    previewNotice: "Homologação: capturas, autorização de exposição e estágio de cada item ainda precisam ser validados.",
+    groups: [
+      {
+        title: "Produtos próprios",
+        items: [
+          { name: "DOCVELIUM", category: "Gestão para despachantes", stage: "MVP em preparação para piloto", description: "Sistema web de gestão para despachantes: processos, clientes e veículos, financeiro, agenda e prazos." },
+          { name: "TGestChurch", category: "Gestão para igrejas", stage: "Módulos implementados", description: "Sistema de gestão para igrejas, com recursos de comunicação e acompanhamento de membros." },
+        ],
+      },
+      {
+        title: "Projetos desenvolvidos",
+        items: [
+          { name: "Toledo Terraplanagem", category: "Site institucional", stage: "Site existente", description: "Presença digital para empresa de terraplanagem." },
+        ],
+      },
+    ],
+  },
+  differentials: {
+    title: "Mais que tecnologia. Parceria.",
+    items: [
+      { title: "Foco em problemas reais", description: "O ponto de partida é a dor da empresa, não a ferramenta da moda." },
+      { title: "Personalização", description: "A solução é desenhada para a forma como o seu negócio funciona." },
+      { title: "Qualidade e segurança", description: "Proteção de dados e revisão fazem parte do desenvolvimento." },
+      { title: "Visão de negócio", description: "Cada decisão técnica é avaliada pelo efeito na operação." },
+      { title: "Inovação", description: "Tecnologias novas entram quando resolvem algo de verdade." },
+    ],
+  },
+  closing: {
+    title: "Qual desafio podemos resolver juntos?",
+    description: "Vamos conversar sobre o futuro tecnológico da sua empresa.",
+  },
+  about: {
+    title: "Tecnologia com propósito. Inovação com direção.",
+    lead: "A ToledoTech é parceira estratégica na transformação tecnológica das empresas.",
+    historyTitle: "Nossa história",
+    history: "A ToledoTech nasceu para aproximar a tecnologia dos problemas que as empresas enfrentam no dia a dia, conectando inteligência artificial, sistemas e automação a desafios concretos.",
+    historyNotice: "Homologação: texto da história e ano de fundação (2018) aguardam confirmação antes de publicar.",
+    purposeTitle: "Propósito",
+    purpose: "Resolver problemas reais com inteligência artificial aplicada, automação e sistemas feitos sob medida, especialmente para pequenas e médias empresas.",
+    valuesTitle: "No que acreditamos",
+  },
+  solutionsPage: {
+    title: "Cada negócio tem desafios únicos.",
+    lead: "Cada solução deve respeitar essa realidade. Veja as quatro frentes em que atuamos; os exemplos são ilustrativos e não descrevem clientes.",
+  },
+  portfolioPage: {
+    title: "Da ideia à solução",
+    lead: "O que construímos para nós e o que desenvolvemos para outras empresas.",
+  },
+  contact: {
+    title: "O próximo passo começa com uma conversa",
+    lead: "Conte o desafio da sua empresa. O formulário monta a mensagem e você envia pelo WhatsApp, sem cadastro.",
+    directLabel: "Falar direto no WhatsApp",
+    formTitle: "Solicitar diagnóstico",
+  },
+  form: {
+    fields: { name: "Seu nome", company: "Empresa", interest: "Interesse", challenge: "Qual é o desafio?" },
+    interestPlaceholder: "Selecione uma opção",
+    interests: interestLabels,
+    errors: {
+      name: { required: "Informe seu nome.", tooLong: "Use um nome mais curto." },
+      company: { required: "Informe o nome da empresa.", tooLong: "Use um nome mais curto." },
+      interest: { required: "Escolha uma opção.", tooLong: "Escolha uma opção." },
+      challenge: { required: "Descreva o desafio em poucas linhas.", tooLong: "Resuma em até 800 caracteres." },
+    },
+    notice: "Ao continuar, você vai para o WhatsApp com a mensagem pronta e decide se envia. Este site não guarda o que você digitar. Não inclua senhas, documentos ou outros dados sensíveis.",
+    submit: "Continuar no WhatsApp",
+    opened: "A conversa abre em uma nova aba.",
+    fallback: "Se não abriu, abra o WhatsApp por este link.",
+    noScript: "O formulário precisa de JavaScript. Você pode falar direto pelo WhatsApp:",
+  },
+  privacy: {
+    title: "Política de privacidade",
+    lead: "Como este site trata o que você informa.",
+    previewNotice: "Homologação: texto a revisar juridicamente antes da publicação, incluindo a identificação da empresa responsável.",
+    sections: [
+      { title: "O que você informa", paragraphs: ["No formulário de diagnóstico você pode informar nome, empresa, interesse e a descrição de um desafio. Não pedimos documentos, senhas nem dados sensíveis, e orientamos a não incluí-los."] },
+      { title: "O que acontece com esses dados", paragraphs: ["O site monta uma mensagem no seu próprio navegador e abre o WhatsApp. Nada é gravado em banco de dados do site.", "O texto segue no endereço do link do WhatsApp, serviço da Meta, e por isso pode ficar no histórico do seu navegador. O WhatsApp trata as informações conforme a política dele."] },
+      { title: "Para que usamos", paragraphs: ["Se você enviar a mensagem, usamos as informações para responder ao seu contato e preparar o diagnóstico solicitado."] },
+      { title: "Dados técnicos", paragraphs: ["O serviço de hospedagem pode registrar dados técnicos de acesso, como endereço IP e navegador, para funcionamento e segurança. O site não usa cookies de publicidade nem ferramentas de análise de audiência."] },
+      { title: "Seus direitos", paragraphs: ["Pela Lei Geral de Proteção de Dados (Lei 13.709/2018), você pode pedir confirmação do tratamento, acesso, correção ou exclusão dos seus dados, além de informações sobre compartilhamento.", "Faça o pedido pelo WhatsApp (62) 98267-8004."] },
+    ],
+  },
+  notFound: {
+    title: "Página não encontrada",
+    description: "O endereço pode ter mudado. Volte ao início para continuar.",
+    action: "Ir para o início",
+  },
 };
 
 export default ptBR;

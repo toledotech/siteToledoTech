@@ -1,46 +1,42 @@
-import { ArrowUpRight } from "lucide-react";
+import Link from "next/link";
 
+import { Logo } from "@/components/layout/logo";
 import { Container } from "@/components/ui/container";
+import type { Messages } from "@/i18n/messages";
+import { buildWhatsAppUrl, whatsappDisplay } from "@/lib/diagnosis";
 
-type FooterLink = {
-  label: string;
-  href: string;
-};
+export function Footer({ t }: { t: Messages }) {
+  const linkClass = "inline-block rounded-sm py-1 text-sm text-muted-foreground transition-colors hover:text-foreground hover:underline";
 
-type FooterProps = {
-  navigation?: FooterLink[];
-  legalLinks?: FooterLink[];
-  copyright?: string;
-};
-
-export function Footer({ navigation = [], legalLinks = [], copyright }: FooterProps) {
   return (
-    <footer className="bg-surface-inverse text-on-inverse">
+    <footer className="surface-dark border-t border-border">
       <Container className="flex flex-col gap-10 py-12">
-        <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
-          <div className="flex max-w-sm flex-col gap-3">
-            <p className="text-display text-2xl font-bold tracking-[-0.03em]">Toledo<span className="text-action-secondary">Tech</span></p>
-            <p className="text-sm leading-6 text-on-inverse/70">Tecnologia aplicada para transformar operações e acelerar resultados.</p>
+        <div className="flex flex-col justify-between gap-8 md:flex-row">
+          <div className="flex max-w-sm flex-col items-start gap-3">
+            <Logo provisionalLabel={t.ui.provisionalLogo} />
+            <p className="text-sm text-muted-foreground">{t.footer.tagline}</p>
+            <a href={buildWhatsAppUrl()} target="_blank" rel="noopener noreferrer" className={linkClass}>
+              WhatsApp {whatsappDisplay}
+            </a>
           </div>
-          <nav aria-label="Navegação do rodapé" className="flex flex-wrap gap-x-6 gap-y-3">
-            {navigation.map((item) => (
-              <a key={item.href} href={item.href} className="inline-flex items-center gap-1 text-sm font-medium text-on-inverse/80 transition-colors hover:text-on-inverse">
-                {item.label}
-                <ArrowUpRight aria-hidden="true" className="size-3" />
-              </a>
-            ))}
+          <nav aria-label={t.ui.footerNav}>
+            <ul className="grid grid-cols-2 gap-x-10 gap-y-2">
+              {t.nav.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} className={linkClass}>
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link href="/privacidade" className={linkClass}>
+                  {t.footer.privacy}
+                </Link>
+              </li>
+            </ul>
           </nav>
         </div>
-        <div className="flex flex-col gap-3 border-t border-on-inverse/15 pt-6 text-xs text-on-inverse/60 sm:flex-row sm:items-center sm:justify-between">
-          <p>{copyright ?? `© ${new Date().getFullYear()} ToledoTech. Todos os direitos reservados.`}</p>
-          <div className="flex flex-wrap gap-x-4 gap-y-2">
-            {legalLinks.map((item) => (
-              <a key={item.href} href={item.href} className="transition-colors hover:text-on-inverse">
-                {item.label}
-              </a>
-            ))}
-          </div>
-        </div>
+        <p className="border-t border-border pt-6 text-xs text-muted-foreground">© {t.footer.rights}</p>
       </Container>
     </footer>
   );

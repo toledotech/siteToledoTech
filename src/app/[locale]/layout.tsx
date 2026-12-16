@@ -1,47 +1,44 @@
-import type { Metadata } from "next";
-import { Inter, Sora } from "next/font/google";
-import { notFound } from "next/navigation";
+import type { Metadata, Viewport } from "next";
+import { Geist } from "next/font/google";
 
 import "../globals.css";
-import { isLocale, locales } from "@/i18n/config";
+import { Footer } from "@/components/layout/footer";
+import { Header } from "@/components/layout/header";
+import { siteConfig } from "@/config/site";
+import { publishedLocales } from "@/i18n/config";
+import { getMessages } from "@/i18n/messages";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const sora = Sora({
-  subsets: ["latin"],
-  variable: "--font-sora",
-  display: "swap",
-});
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
 
 export const metadata: Metadata = {
-  title: {
-    default: "ToledoTech",
-    template: "%s | ToledoTech",
-  },
-  description: "ToledoTech Digital Hub",
+  metadataBase: new URL(siteConfig.url),
+  title: { default: `${siteConfig.name} — ${siteConfig.slogan}`, template: `%s | ${siteConfig.name}` },
+  description: "Inteligência artificial, automação e sistemas personalizados para resolver problemas reais de empresas.",
+  robots: siteConfig.indexable ? { index: true, follow: true } : { index: false, follow: false },
 };
 
+export const viewport: Viewport = { themeColor: "#071530" };
+
 export function generateStaticParams() {
-  return locales.map((locale) => ({ locale }));
+  return publishedLocales.map((locale) => ({ locale }));
 }
 
-export default async function LocaleLayout({
-  children,
-  params,
-}: LayoutProps<"/[locale]">) {
+export default async function LocaleLayout({ children, params }: LayoutProps<"/[locale]">) {
   const { locale } = await params;
-
-  if (!isLocale(locale)) {
-    notFound();
-  }
+  const t = getMessages(locale);
 
   return (
-    <html lang={locale} className={`${inter.variable} ${sora.variable}`}>
-      <body>{children}</body>
+    <html lang={t.locale} data-scroll-behavior="smooth" className={geist.variable}>
+      <body>
+        <a href="#conteudo" className="sr-only rounded-md bg-action-primary px-4 py-3 text-sm font-semibold text-on-action-primary focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50">
+          {t.ui.skipLink}
+        </a>
+        <Header nav={t.nav} cta={t.cta} ui={t.ui} />
+        <main id="conteudo" tabIndex={-1}>
+          {children}
+        </main>
+        <Footer t={t} />
+      </body>
     </html>
   );
 }

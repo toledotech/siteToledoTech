@@ -1,5 +1,7 @@
 export const siteConfig = {
   name: "ToledoTech",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://toledotech.com.br",
-  locales: ["pt-BR", "en"] as const,
+  slogan: "Soluções Integradas em Tecnologia",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://www.toledotech.com.br",
+  /** Falso em homologação: bloqueia buscadores e mostra os avisos de conteúdo provisório. */
+  indexable: process.env.NEXT_PUBLIC_SITE_INDEXABLE === "true",
 } as const;

@@ -1,78 +1,85 @@
-import { ChevronDown, Menu } from "lucide-react";
+"use client";
+
+import { Menu, X } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState, type KeyboardEvent } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Logo } from "@/components/layout/logo";
+import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-
-type HeaderNavigationItem = {
-  label: string;
-  href: string;
-};
+import type { Messages } from "@/i18n/messages";
+import { cn } from "@/lib/utils";
 
 type HeaderProps = {
-  navigation?: HeaderNavigationItem[];
-  navigationLabel?: string;
-  menuLabel?: string;
-  localeLabel?: string;
-  cta?: HeaderNavigationItem;
+  nav: Messages["nav"];
+  cta: Messages["cta"];
+  ui: Messages["ui"];
 };
 
-export function Header({
-  navigation = [],
-  navigationLabel = "Primary navigation",
-  menuLabel = "Open navigation",
-  localeLabel,
-  cta,
-}: HeaderProps) {
+export function Header({ nav, cta, ui }: HeaderProps) {
+  const [open, setOpen] = useState(false);
+  // No servidor o caminho vem com o prefixo interno de idioma; no navegador, sem.
+  const pathname = usePathname().replace(/^\/pt-BR(?=\/|$)/, "") || "/";
+  const close = () => setOpen(false);
+
+  function closeOnEscape(event: KeyboardEvent<HTMLElement>) {
+    if (event.key !== "Escape" || !open) return;
+
+    close();
+    event.currentTarget.querySelector<HTMLButtonElement>("[data-menu-button]")?.focus();
+  }
+
+  const links = nav.map((item) => (
+    <li key={item.href}>
+      <Link
+        href={item.href}
+        onClick={close}
+        aria-current={pathname === item.href ? "page" : undefined}
+        className="block rounded-sm px-1 py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-cyan aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
+      >
+        {item.label}
+      </Link>
+    </li>
+  ));
+
   return (
-    <header className="border-b border-border bg-surface/95 backdrop-blur">
-      <Container className="flex min-h-18 items-center justify-between gap-4 py-3">
-        <Link href="/" aria-label="ToledoTech" className="text-display text-lg font-bold tracking-[-0.03em] text-foreground">
-          Toledo<span className="text-action-primary">Tech</span>
+    <header onKeyDown={closeOnEscape} className="surface-dark sticky top-0 z-40 border-b border-border">
+      <Container className="flex min-h-18 items-center justify-between gap-4">
+        <Link href="/" onClick={close} className="rounded-sm py-2">
+          <Logo provisionalLabel={ui.provisionalLogo} />
         </Link>
 
-        <nav aria-label={navigationLabel} className="hidden items-center gap-6 lg:flex">
-          {navigation.map((item) => (
-            <a key={item.href} href={item.href} className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-              {item.label}
-            </a>
-          ))}
+        <nav aria-label={ui.primaryNav} className="hidden lg:block">
+          <ul className="flex items-center gap-6">{links}</ul>
         </nav>
 
-        <div className="flex items-center gap-2">
-          {navigation.length > 0 ? (
-            <details className="relative lg:hidden">
-              <summary className="flex size-10 cursor-pointer list-none items-center justify-center rounded-md border border-border text-foreground transition-colors hover:bg-surface-subtle [&::-webkit-details-marker]:hidden">
-                <Menu aria-hidden="true" />
-                <span className="sr-only">{menuLabel}</span>
-              </summary>
-              <nav aria-label={navigationLabel} className="absolute top-12 right-0 z-10 flex w-64 flex-col gap-1 rounded-lg border border-border bg-surface p-2 shadow-card">
-                {navigation.map((item) => (
-                  <a key={item.href} href={item.href} className="rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle">
-                    {item.label}
-                  </a>
-                ))}
-                {cta ? (
-                  <a href={cta.href} className="mt-2 rounded-md bg-action-primary px-3 py-2 text-center text-sm font-semibold text-on-action-primary transition-colors hover:bg-action-primary-hover">
-                    {cta.label}
-                  </a>
-                ) : null}
-              </nav>
-            </details>
-          ) : null}
-          {localeLabel ? (
-            <Button variant="ghost" size="sm" aria-label={`Idioma: ${localeLabel}`}>
-              {localeLabel}
-              <ChevronDown aria-hidden="true" data-icon="inline-end" />
-            </Button>
-          ) : null}
-          {cta ? (
-            <Button render={<a href={cta.href} />} nativeButton={false} size="sm" className="hidden sm:inline-flex">
-              {cta.label}
-            </Button>
-          ) : null}
+        <div className="flex items-center gap-3">
+          <Link href={cta.href} onClick={close} className={cn(buttonVariants({ size: "sm" }), "hidden sm:inline-flex")}>
+            {cta.label}
+          </Link>
+          <button
+            type="button"
+            data-menu-button
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            onClick={() => setOpen((value) => !value)}
+            className="flex size-11 items-center justify-center rounded-md border border-border-strong lg:hidden"
+          >
+            {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+            <span className="sr-only">{open ? ui.closeMenu : ui.openMenu}</span>
+          </button>
         </div>
       </Container>
+
+      <nav id="mobile-menu" aria-label={ui.primaryNav} hidden={!open} className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-border lg:hidden">
+        <Container className="pt-2 pb-5">
+          <ul>{links}</ul>
+          <Link href={cta.href} onClick={close} className={cn(buttonVariants(), "mt-3 w-full")}>
+            {cta.label}
+          </Link>
+        </Container>
+      </nav>
     </header>
   );
 }

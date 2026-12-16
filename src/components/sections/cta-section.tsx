@@ -1,30 +1,19 @@
-import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import type { Messages } from "@/i18n/messages";
 
-type CTASectionProps = {
-  eyebrow?: string;
-  title: string;
-  description: string;
-  action: {
-    label: string;
-    href: string;
-  };
-};
-
-export function CTASection({ eyebrow, title, description, action }: CTASectionProps) {
+export function CTASection({ closing, cta }: { closing: Messages["closing"]; cta: Messages["cta"] }) {
   return (
-    <section className="section-space bg-surface-inverse text-on-inverse">
-      <Container className="tech-grid rounded-2xl border border-on-inverse/15 px-6 py-12 sm:px-10 lg:px-14">
-        <div className="flex max-w-2xl flex-col items-start gap-6">
-          {eyebrow ? <p className="text-xs font-bold tracking-[0.12em] text-action-secondary uppercase">{eyebrow}</p> : null}
-          <h2 className="text-display text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">{title}</h2>
-          <p className="text-base leading-relaxed text-on-inverse/75">{description}</p>
-          <Button render={<a href={action.href} />} nativeButton={false} variant="secondary" size="lg">
-            {action.label}
-            <ArrowRight aria-hidden="true" data-icon="inline-end" />
-          </Button>
+    <section className="surface-navy section-space">
+      <Container>
+        <div className="tech-grid flex flex-col items-start gap-6 rounded-2xl border border-border px-6 py-12 sm:px-10 lg:px-14">
+          <h2 className="max-w-2xl text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{closing.title}</h2>
+          <p className="max-w-xl text-base leading-relaxed text-muted-foreground">{closing.description}</p>
+          <Link href={cta.href} className={buttonVariants({ size: "lg" })}>
+            {cta.label}
+          </Link>
         </div>
       </Container>
     </section>
