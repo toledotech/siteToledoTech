@@ -1,5 +1,8 @@
 import type { Interest } from "@/lib/diagnosis";
 
+import { institutional } from "./pt-BR-institutional";
+import { projects } from "./pt-BR-projects";
+
 const interestLabels: Record<Interest, string> = {
   ai: "Inteligência artificial aplicada",
   automation: "Automação e integração",
@@ -10,6 +13,8 @@ const interestLabels: Record<Interest, string> = {
 
 const ptBR = {
   locale: "pt-BR",
+  institutional,
+  projects,
   nav: [
     { href: "/", label: "Início" },
     { href: "/solucoes", label: "Soluções" },
@@ -105,23 +110,22 @@ const ptBR = {
   portfolio: {
     title: "Soluções que ganham vida",
     lead: "Produtos próprios e projetos desenvolvidos, cada um no seu estágio atual.",
-    imagePlaceholder: "Imagem provisória para homologação",
-    previewNotice: "Homologação: capturas, autorização de exposição e estágio de cada item ainda precisam ser validados.",
+    previewNotice: "Homologação: textos, capturas e estágios dos projetos aguardam aprovação.",
+    stageLabel: "Estágio",
+    details: "Ver o projeto",
     groups: [
-      {
-        title: "Produtos próprios",
-        items: [
-          { name: "DOCVELIUM", category: "Gestão para despachantes", stage: "MVP em preparação para piloto", description: "Sistema web de gestão para despachantes: processos, clientes e veículos, financeiro, agenda e prazos." },
-          { name: "TGestChurch", category: "Gestão para igrejas", stage: "Módulos implementados", description: "Sistema de gestão para igrejas: membros, financeiro, células e grupos, eventos com check-in por QR Code e ministério infantil." },
-        ],
-      },
-      {
-        title: "Projetos desenvolvidos",
-        items: [
-          { name: "Toledo Terraplanagem", category: "Site institucional", stage: "Site publicado", description: "Site institucional criado para empresa de terraplanagem." },
-        ],
-      },
+      { title: "Produtos próprios", kind: "own" },
+      { title: "Projetos desenvolvidos", kind: "client" },
     ],
+  },
+  projectPage: {
+    back: "Voltar ao portfólio",
+    problemTitle: "O problema",
+    featuresTitle: "O que faz",
+    technologiesTitle: "Tecnologias",
+    galleryTitle: "Por dentro",
+    ctaDescription: "Conte como funciona a sua operação. O formulário leva o nome deste projeto na mensagem.",
+    ctaLabel: "Conversar sobre este projeto",
   },
   differentials: {
     title: "Mais que tecnologia. Parceria.",
@@ -140,12 +144,6 @@ const ptBR = {
   about: {
     title: "Tecnologia com propósito. Inovação com direção.",
     lead: "A ToledoTech é parceira estratégica na transformação tecnológica das empresas.",
-    historyTitle: "Por que existimos",
-    history: "Aproximar a tecnologia dos desafios concretos das empresas, conectando inteligência artificial, sistemas e automação ao que acontece na operação.",
-    historyNotice: "Homologação: a história da empresa e o ano de fundação aguardam confirmação e ainda não foram incluídos.",
-    purposeTitle: "Propósito",
-    purpose: "Resolver problemas reais com inteligência artificial aplicada, automação e sistemas feitos sob medida, especialmente para pequenas e médias empresas.",
-    valuesTitle: "No que acreditamos",
   },
   solutionsPage: {
     title: "Cada negócio tem desafios únicos.",
@@ -160,6 +158,7 @@ const ptBR = {
     lead: "Conte o desafio da sua empresa. O formulário monta a mensagem e você envia pelo WhatsApp, sem cadastro.",
     directLabel: "Falar direto no WhatsApp",
     formTitle: "Solicitar diagnóstico",
+    projectLabel: "Sua mensagem vai indicar o interesse em",
   },
   form: {
     fields: { name: "Seu nome", company: "Empresa", interest: "Interesse", challenge: "Qual é o desafio?" },
@@ -182,7 +181,7 @@ const ptBR = {
     lead: "Como este site trata o que você informa.",
     previewNotice: "Homologação: texto a revisar juridicamente antes da publicação, incluindo a identificação da empresa responsável.",
     sections: [
-      { title: "O que você informa", paragraphs: ["No formulário de diagnóstico você pode informar nome, empresa, interesse e a descrição de um desafio. Não pedimos documentos, senhas nem dados sensíveis, e orientamos a não incluí-los."] },
+      { title: "O que você informa", paragraphs: ["No formulário de diagnóstico você pode informar nome, empresa, interesse e a descrição de um desafio. Se você chegar ao formulário pela página de um projeto, o nome do projeto entra na mensagem. Não pedimos documentos, senhas nem dados sensíveis, e orientamos a não incluí-los."] },
       { title: "O que acontece com esses dados", paragraphs: ["O site monta uma mensagem no seu próprio navegador e abre o WhatsApp. Nada é gravado em banco de dados do site.", "O texto segue no endereço do link do WhatsApp, serviço da Meta, e por isso pode ficar no histórico do seu navegador. O WhatsApp trata as informações conforme a política dele."] },
       { title: "Para que usamos", paragraphs: ["Se você enviar a mensagem, usamos as informações para responder ao seu contato e preparar o diagnóstico solicitado."] },
       { title: "Dados técnicos", paragraphs: ["O serviço de hospedagem pode registrar dados técnicos de acesso, como endereço IP e navegador, para funcionamento e segurança. O site não usa cookies de publicidade nem ferramentas de análise de audiência."] },

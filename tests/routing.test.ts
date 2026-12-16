@@ -25,3 +25,8 @@ test("um caminho que só começa parecido com o idioma não é cortado", () => {
 test("redirecionamento nunca aponta para outro domínio", () => {
   assert.deepEqual(resolveRoute("/en//exemplo.com"), { type: "redirect", pathname: "/exemplo.com", permanent: false });
 });
+
+test("projeto inexistente cai na página 404", () => {
+  assert.deepEqual(resolveRoute("/portfolio/nexor"), { type: "rewrite", pathname: "/pt-BR/nao-encontrado/portfolio/nexor" });
+  assert.deepEqual(resolveRoute("/portfolio/docvelium"), { type: "rewrite", pathname: "/pt-BR/portfolio/docvelium" });
+});

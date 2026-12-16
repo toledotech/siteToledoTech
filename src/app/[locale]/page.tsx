@@ -6,8 +6,10 @@ import { RevealContainer } from "@/components/motion/reveal-container";
 import { ServiceCard } from "@/components/cards/service-card";
 import { LivingCore } from "@/components/motion/living-core";
 import { CTASection } from "@/components/sections/cta-section";
+import { Method } from "@/components/sections/method";
+import { Purpose } from "@/components/sections/purpose";
 import { Ecosystem } from "@/components/sections/ecosystem";
-import { PortfolioList } from "@/components/sections/portfolio-list";
+import { PortfolioList } from "@/components/portfolio/portfolio-list";
 import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { PreviewNotice } from "@/components/ui/preview-notice";
@@ -71,6 +73,13 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         </RevealContainer>
       </section>
 
+      <section className="surface-white section-space" aria-labelledby="value-title">
+        <RevealContainer className="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+          <SectionHeading id="value-title" title={t.institutional.valueProposition.title} description={t.institutional.valueProposition.statement} />
+          <p className="border-l-2 border-action-primary pl-6 leading-relaxed text-muted-foreground">{t.institutional.positioning}</p>
+        </RevealContainer>
+      </section>
+
       <section className="surface-navy section-space" aria-labelledby="solutions-title">
         <RevealContainer className="flex flex-col gap-12">
           <SectionHeading id="solutions-title" title={t.solutions.title} description={t.solutions.lead} />
@@ -90,22 +99,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         </RevealContainer>
       </section>
 
-      <section className="surface-white section-space" aria-labelledby="method-title">
-        <RevealContainer className="flex flex-col gap-12">
-          <SectionHeading id="method-title" title={t.method.title} />
-          <ol className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {t.method.steps.map((step, index) => (
-              <li key={step.title} className="flex flex-col gap-3 border-t-2 border-action-primary pt-5">
-                <span aria-hidden="true" className="text-4xl font-semibold text-accent">
-                  {index + 1}
-                </span>
-                <h3 className="text-lg font-semibold text-foreground">{step.title}</h3>
-                <p className="text-sm leading-6 text-muted-foreground">{step.description}</p>
-              </li>
-            ))}
-          </ol>
-        </RevealContainer>
-      </section>
+      <Method method={t.method} principles={t.institutional.principles} surface="surface-white" />
 
       <Ecosystem ecosystem={t.ecosystem} pauseLabel={t.ui.pauseMotion} />
 
@@ -113,7 +107,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         <RevealContainer className="flex flex-col gap-10">
           <SectionHeading id="portfolio-title" title={t.portfolio.title} description={t.portfolio.lead} />
           <PreviewNotice>{t.portfolio.previewNotice}</PreviewNotice>
-          <PortfolioList portfolio={t.portfolio} groupHeading="h3" />
+          <PortfolioList portfolio={t.portfolio} projects={t.projects} groupHeading="h3" />
         </RevealContainer>
       </section>
 
@@ -130,6 +124,8 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           </ul>
         </RevealContainer>
       </section>
+
+      <Purpose purpose={t.institutional.purpose} withLink />
 
       <CTASection closing={t.closing} cta={t.cta} />
     </>

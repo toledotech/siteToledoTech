@@ -55,13 +55,14 @@ export function validateDiagnosis(input: DiagnosisInput): DiagnosisResult {
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, data };
 }
 
-export function buildDiagnosisMessage(data: DiagnosisInput, interestLabel: string) {
+export function buildDiagnosisMessage(data: DiagnosisInput, interestLabel: string, project?: string) {
   return [
     "Olá, ToledoTech! Quero solicitar um diagnóstico.",
     "",
     `Nome: ${data.name}`,
     `Empresa: ${data.company}`,
     `Interesse: ${interestLabel}`,
+    ...(project ? [`Projeto: ${project}`] : []),
     `Desafio: ${data.challenge}`,
   ].join("\n");
 }

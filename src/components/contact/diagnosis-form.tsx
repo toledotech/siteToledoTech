@@ -23,7 +23,7 @@ const useHydrated = () => useSyncExternalStore(subscribe, () => true, () => fals
 const controlClass =
   "w-full rounded-md border border-border-strong bg-card px-3 py-3 text-base text-foreground aria-invalid:border-destructive";
 
-export function DiagnosisForm({ form }: { form: Messages["form"] }) {
+export function DiagnosisForm({ form, project }: { form: Messages["form"]; project?: string }) {
   const hydrated = useHydrated();
   const [errors, setErrors] = useState<Partial<Record<DiagnosisField, DiagnosisError>>>({});
   const [url, setUrl] = useState<string>();
@@ -44,7 +44,7 @@ export function DiagnosisForm({ form }: { form: Messages["form"] }) {
       return;
     }
 
-    const target = buildWhatsAppUrl(buildDiagnosisMessage(result.data, form.interests[result.data.interest]));
+    const target = buildWhatsAppUrl(buildDiagnosisMessage(result.data, form.interests[result.data.interest], project));
     setErrors({});
     setUrl(target);
     window.open(target, "_blank", "noopener,noreferrer");

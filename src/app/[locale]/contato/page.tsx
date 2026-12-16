@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { DiagnosisForm } from "@/components/contact/diagnosis-form";
+import { ProjectDiagnosisForm } from "@/components/contact/project-diagnosis-form";
 import { PageIntro } from "@/components/sections/page-intro";
 import { buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -29,7 +31,9 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
           </div>
           <div className="surface-white flex flex-col gap-6 rounded-xl border border-border p-6 shadow-card sm:p-8">
             <h2 className="text-2xl font-semibold tracking-tight text-foreground">{t.contact.formTitle}</h2>
-            <DiagnosisForm form={t.form} />
+            <Suspense fallback={<DiagnosisForm form={t.form} />}>
+              <ProjectDiagnosisForm form={t.form} projectLabel={t.contact.projectLabel} />
+            </Suspense>
           </div>
         </Container>
       </section>

@@ -1,6 +1,8 @@
 import { RevealContainer } from "@/components/motion/reveal-container";
 import { CTASection } from "@/components/sections/cta-section";
 import { PageIntro } from "@/components/sections/page-intro";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { TermList } from "@/components/ui/term-list";
 import { getMessages } from "@/i18n/messages";
 import { pageMetadata } from "@/lib/metadata";
 
@@ -33,6 +35,12 @@ export default async function SolutionsPage({ params }: PageProps<"/[locale]/sol
           </RevealContainer>
         </section>
       ))}
+      <section className="surface-white section-space" aria-labelledby="areas-title">
+        <RevealContainer className="flex flex-col gap-10">
+          <SectionHeading id="areas-title" title={t.institutional.areas.title} description={t.institutional.areas.lead} />
+          <TermList items={t.institutional.areas.items} />
+        </RevealContainer>
+      </section>
       <CTASection closing={t.closing} cta={t.cta} />
     </>
   );

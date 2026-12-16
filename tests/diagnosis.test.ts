@@ -60,3 +60,8 @@ test("a URL aponta para o número oficial e codifica a mensagem", () => {
   assert.equal(url.searchParams.get("text"), message);
   assert.equal([...url.searchParams.keys()].length, 1);
 });
+
+test("inclui o projeto de origem na mensagem só quando informado", () => {
+  assert.match(buildDiagnosisMessage(valid, interestLabel, "DOCVELIUM"), /\nProjeto: DOCVELIUM\n/);
+  assert.doesNotMatch(buildDiagnosisMessage(valid, interestLabel), /Projeto:/);
+});

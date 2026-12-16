@@ -226,6 +226,13 @@ html[data-motion="paused"] [data-continuous] *,
     transform 500ms ease-out;
 }
 
+/* Quem chega pelo teclado não espera a animação para ver o foco. */
+[data-reveal]:focus-within {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
 @media print, (prefers-reduced-motion: reduce) {
   [data-reveal] {
     opacity: 1;
