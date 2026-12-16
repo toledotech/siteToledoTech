@@ -25,7 +25,6 @@ const ptBR = {
     openMenu: "Abrir menu",
     closeMenu: "Fechar menu",
     pauseMotion: "Pausar animações",
-    provisionalLogo: "logo provisória",
   },
   footer: {
     tagline: "Soluções Integradas em Tecnologia",
@@ -63,7 +62,7 @@ const ptBR = {
         id: "automacao",
         title: "Automação e integração",
         description: "Automação de tarefas repetitivas e de processos, com os seus sistemas trocando informação entre si.",
-        details: ["Automação de rotinas", "Integração entre sistemas", "Menos digitação duplicada"],
+        details: ["Automação de rotinas", "Integração entre sistemas", "Redução de digitação duplicada"],
         example: "Um pedido registrado uma única vez alimenta o financeiro e o controle de entregas.",
       },
       {
@@ -78,7 +77,7 @@ const ptBR = {
         title: "Consultoria e diagnóstico tecnológico",
         description: "Identificação de gargalos e oportunidades, análise de processos e planejamento tecnológico.",
         details: ["Mapeamento de gargalos", "Análise de processos", "Plano de prioridades"],
-        example: "Antes de desenvolver qualquer coisa, mapeamos o processo e apontamos por onde começar.",
+        example: "Antes de propor o desenvolvimento, mapeamos o processo e indicamos por onde começar.",
       },
     ],
   },
@@ -86,14 +85,14 @@ const ptBR = {
     title: "Do problema à solução",
     steps: [
       { title: "Entender o negócio", description: "Como a empresa trabalha, o que trava e o que importa resolver." },
-      { title: "Identificar oportunidades", description: "Onde a tecnologia traz ganho real e onde não vale o investimento." },
+      { title: "Identificar oportunidades", description: "Onde a tecnologia gera ganho real e qual é a ordem de prioridade." },
       { title: "Desenvolver a solução", description: "Construção em etapas, com o que foi combinado como referência." },
       { title: "Validar e acompanhar", description: "Uso no dia a dia, ajustes e evolução junto com a empresa." },
     ],
   },
   ecosystem: {
     title: "Um ecossistema. Múltiplas possibilidades.",
-    lead: "Seis unidades que se complementam. O ToledoTech HUB é a plataforma que conecta conhecimento, ferramentas, pessoas e oportunidades entre elas.",
+    lead: "Seis unidades que se complementam. O ToledoTech HUB, plataforma ainda em planejamento, vai conectar conhecimento, ferramentas, pessoas e oportunidades entre elas.",
     units: [
       { name: "TT Intelligence", description: "Inteligência aplicada, agentes inteligentes, IA generativa e soluções cognitivas." },
       { name: "TT Solutions", description: "Desenvolvimento de sistemas personalizados e soluções digitais empresariais." },
@@ -113,13 +112,13 @@ const ptBR = {
         title: "Produtos próprios",
         items: [
           { name: "DOCVELIUM", category: "Gestão para despachantes", stage: "MVP em preparação para piloto", description: "Sistema web de gestão para despachantes: processos, clientes e veículos, financeiro, agenda e prazos." },
-          { name: "TGestChurch", category: "Gestão para igrejas", stage: "Módulos implementados", description: "Sistema de gestão para igrejas, com recursos de comunicação e acompanhamento de membros." },
+          { name: "TGestChurch", category: "Gestão para igrejas", stage: "Módulos implementados", description: "Sistema de gestão para igrejas: membros, financeiro, células e grupos, eventos com check-in por QR Code e ministério infantil." },
         ],
       },
       {
         title: "Projetos desenvolvidos",
         items: [
-          { name: "Toledo Terraplanagem", category: "Site institucional", stage: "Site existente", description: "Presença digital para empresa de terraplanagem." },
+          { name: "Toledo Terraplanagem", category: "Site institucional", stage: "Site publicado", description: "Site institucional criado para empresa de terraplanagem." },
         ],
       },
     ],
@@ -127,11 +126,11 @@ const ptBR = {
   differentials: {
     title: "Mais que tecnologia. Parceria.",
     items: [
-      { title: "Foco em problemas reais", description: "O ponto de partida é a dor da empresa, não a ferramenta da moda." },
-      { title: "Personalização", description: "A solução é desenhada para a forma como o seu negócio funciona." },
-      { title: "Qualidade e segurança", description: "Proteção de dados e revisão fazem parte do desenvolvimento." },
-      { title: "Visão de negócio", description: "Cada decisão técnica é avaliada pelo efeito na operação." },
-      { title: "Inovação", description: "Tecnologias novas entram quando resolvem algo de verdade." },
+      { title: "Foco em problemas reais", description: "Partimos do desafio da empresa para então escolher a tecnologia." },
+      { title: "Personalização", description: "Cada solução é desenhada para a forma como o seu negócio opera." },
+      { title: "Qualidade e segurança", description: "Proteção de dados e revisão técnica acompanham o desenvolvimento." },
+      { title: "Visão de negócio", description: "As decisões técnicas são avaliadas pelo efeito na operação." },
+      { title: "Inovação", description: "Adotamos novas tecnologias quando elas agregam valor à solução." },
     ],
   },
   closing: {
@@ -141,9 +140,9 @@ const ptBR = {
   about: {
     title: "Tecnologia com propósito. Inovação com direção.",
     lead: "A ToledoTech é parceira estratégica na transformação tecnológica das empresas.",
-    historyTitle: "Nossa história",
-    history: "A ToledoTech nasceu para aproximar a tecnologia dos problemas que as empresas enfrentam no dia a dia, conectando inteligência artificial, sistemas e automação a desafios concretos.",
-    historyNotice: "Homologação: texto da história e ano de fundação (2018) aguardam confirmação antes de publicar.",
+    historyTitle: "Por que existimos",
+    history: "Aproximar a tecnologia dos desafios concretos das empresas, conectando inteligência artificial, sistemas e automação ao que acontece na operação.",
+    historyNotice: "Homologação: a história da empresa e o ano de fundação aguardam confirmação e ainda não foram incluídos.",
     purposeTitle: "Propósito",
     purpose: "Resolver problemas reais com inteligência artificial aplicada, automação e sistemas feitos sob medida, especialmente para pequenas e médias empresas.",
     valuesTitle: "No que acreditamos",

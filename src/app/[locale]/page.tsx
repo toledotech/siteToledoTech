@@ -2,6 +2,7 @@ import { Bot, Code2, SearchCheck, Workflow } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { RevealContainer } from "@/components/motion/reveal-container";
 import { ServiceCard } from "@/components/cards/service-card";
 import { LivingCore } from "@/components/motion/living-core";
 import { CTASection } from "@/components/sections/cta-section";
@@ -57,7 +58,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       </section>
 
       <section className="surface-light section-space" aria-labelledby="challenges-title">
-        <Container className="grid gap-10 lg:grid-cols-[1fr_1.4fr]">
+        <RevealContainer className="grid gap-10 lg:grid-cols-[1fr_1.4fr]">
           <SectionHeading id="challenges-title" title={t.challenges.title} />
           <ul className="divide-y divide-border border-y border-border">
             {t.challenges.items.map((item) => (
@@ -67,11 +68,11 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
               </li>
             ))}
           </ul>
-        </Container>
+        </RevealContainer>
       </section>
 
       <section className="surface-navy section-space" aria-labelledby="solutions-title">
-        <Container className="flex flex-col gap-12">
+        <RevealContainer className="flex flex-col gap-12">
           <SectionHeading id="solutions-title" title={t.solutions.title} description={t.solutions.lead} />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {t.solutions.items.map((item, index) => (
@@ -86,11 +87,11 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
               />
             ))}
           </div>
-        </Container>
+        </RevealContainer>
       </section>
 
       <section className="surface-white section-space" aria-labelledby="method-title">
-        <Container className="flex flex-col gap-12">
+        <RevealContainer className="flex flex-col gap-12">
           <SectionHeading id="method-title" title={t.method.title} />
           <ol className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {t.method.steps.map((step, index) => (
@@ -103,21 +104,21 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
               </li>
             ))}
           </ol>
-        </Container>
+        </RevealContainer>
       </section>
 
       <Ecosystem ecosystem={t.ecosystem} pauseLabel={t.ui.pauseMotion} />
 
       <section className="surface-light section-space" aria-labelledby="portfolio-title">
-        <Container className="flex flex-col gap-10">
+        <RevealContainer className="flex flex-col gap-10">
           <SectionHeading id="portfolio-title" title={t.portfolio.title} description={t.portfolio.lead} />
           <PreviewNotice>{t.portfolio.previewNotice}</PreviewNotice>
           <PortfolioList portfolio={t.portfolio} groupHeading="h3" />
-        </Container>
+        </RevealContainer>
       </section>
 
       <section className="surface-white section-space" aria-labelledby="differentials-title">
-        <Container className="flex flex-col gap-10">
+        <RevealContainer className="flex flex-col gap-10">
           <SectionHeading id="differentials-title" title={t.differentials.title} />
           <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-5">
             {t.differentials.items.map((item) => (
@@ -127,7 +128,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
               </li>
             ))}
           </ul>
-        </Container>
+        </RevealContainer>
       </section>
 
       <CTASection closing={t.closing} cta={t.cta} />

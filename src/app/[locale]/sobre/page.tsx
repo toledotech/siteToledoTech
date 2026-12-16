@@ -1,7 +1,7 @@
+import { RevealContainer } from "@/components/motion/reveal-container";
 import { CTASection } from "@/components/sections/cta-section";
 import { Ecosystem } from "@/components/sections/ecosystem";
 import { PageIntro } from "@/components/sections/page-intro";
-import { Container } from "@/components/ui/container";
 import { PreviewNotice } from "@/components/ui/preview-notice";
 import { getMessages } from "@/i18n/messages";
 import { pageMetadata } from "@/lib/metadata";
@@ -20,7 +20,7 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/sobre">
       <PageIntro title={t.about.title} lead={t.about.lead} />
 
       <section className="surface-white section-space">
-        <Container className="flex flex-col gap-10">
+        <RevealContainer className="flex flex-col gap-10">
           <div className="grid gap-10 md:grid-cols-2">
             {blocks.map((block) => (
               <div key={block.title} className="flex flex-col gap-4">
@@ -30,11 +30,11 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/sobre">
             ))}
           </div>
           <PreviewNotice>{t.about.historyNotice}</PreviewNotice>
-        </Container>
+        </RevealContainer>
       </section>
 
       <section className="surface-light section-space">
-        <Container className="grid gap-10 lg:grid-cols-2">
+        <RevealContainer className="grid gap-10 lg:grid-cols-2">
           <div className="flex flex-col gap-5">
             <h2 className="text-2xl font-semibold tracking-tight text-foreground">{t.about.valuesTitle}</h2>
             <dl className="divide-y divide-border">
@@ -57,7 +57,7 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/sobre">
               ))}
             </ol>
           </div>
-        </Container>
+        </RevealContainer>
       </section>
 
       <Ecosystem ecosystem={t.ecosystem} pauseLabel={t.ui.pauseMotion} />

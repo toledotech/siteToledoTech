@@ -45,12 +45,11 @@ tests/              testes com node:test
 
 ## Marca
 
-Copie os arquivos oficiais para `public/brand/` e informe a logo em `src/config/brand.ts`.
-`favicon.ico` vai em `src/app/` e o Apple Touch Icon em `src/app/apple-icon.png`.
+Os arquivos oficiais ficam em `public/brand/` e são usados sem alteração; os caminhos estão em
+`src/config/brand.ts`. `src/app/favicon.ico`, `icon.png` e `apple-icon.png` são cópias idênticas.
 
 ## Pendências antes de publicar
 
-- Logos e ícones oficiais.
 - Capturas do portfólio e autorização de exposição de cada item.
 - Confirmação da história e do ano de fundação.
 - Revisão jurídica da política de privacidade e identificação da empresa.

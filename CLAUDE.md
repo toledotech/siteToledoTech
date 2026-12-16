@@ -18,7 +18,7 @@ Aqui a stack é **Next.js 16 (App Router)**, não React + Vite, e não há Supab
 - Cada seção declara sua superfície (`surface-dark`, `surface-navy`, `surface-light`, `surface-white`).
 - Sem `useEffect` direto (regra de lint): use estado derivado, eventos ou ref callbacks.
 - Animação contínua em CSS/SVG, dentro de `[data-continuous]`, parada por `prefers-reduced-motion`.
-- Logo: só arquivos oficiais, configurados em `src/config/brand.ts`. Nunca recriar.
+- Logo: só os arquivos oficiais de `public/brand/`, via `src/config/brand.ts`. Nunca recriar.
 - Não inventar clientes, métricas, depoimentos ou resultados.
 - O site não grava dados do formulário. Persistir leads exige missão própria.
 - `src/lib/diagnosis.ts`, `src/lib/routing.ts` e `src/i18n/config.ts` rodam também no `node --test`.

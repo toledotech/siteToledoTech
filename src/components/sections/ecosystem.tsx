@@ -1,8 +1,8 @@
 "use client";
 
+import { RevealContainer } from "@/components/motion/reveal-container";
 import { MotionToggle } from "@/components/motion/motion-toggle";
 import { pauseOffscreen } from "@/components/motion/pause-offscreen";
-import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
 import type { Messages } from "@/i18n/messages";
 
@@ -10,7 +10,7 @@ import type { Messages } from "@/i18n/messages";
 export function Ecosystem({ ecosystem, pauseLabel }: { ecosystem: Messages["ecosystem"]; pauseLabel: string }) {
   return (
     <section className="surface-dark section-space" aria-labelledby="ecosystem-title">
-      <Container className="flex flex-col gap-12">
+      <RevealContainer className="flex flex-col gap-12">
         <SectionHeading id="ecosystem-title" title={ecosystem.title} description={ecosystem.lead} />
         <div className="relative">
           <div ref={pauseOffscreen} data-continuous aria-hidden="true" className="absolute inset-0 hidden md:block">
@@ -33,7 +33,7 @@ export function Ecosystem({ ecosystem, pauseLabel }: { ecosystem: Messages["ecos
           </ul>
         </div>
         <MotionToggle label={pauseLabel} className="hidden self-end md:flex" />
-      </Container>
+      </RevealContainer>
     </section>
   );
 }
