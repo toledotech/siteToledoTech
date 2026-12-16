@@ -1,12 +1,13 @@
 "use client";
 
+import { MotionToggle } from "@/components/motion/motion-toggle";
 import { pauseOffscreen } from "@/components/motion/pause-offscreen";
 import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
 import type { Messages } from "@/i18n/messages";
 
 /** Rede das seis unidades. A lista é o conteúdo; as ligações são decorativas. */
-export function Ecosystem({ ecosystem }: { ecosystem: Messages["ecosystem"] }) {
+export function Ecosystem({ ecosystem, pauseLabel }: { ecosystem: Messages["ecosystem"]; pauseLabel: string }) {
   return (
     <section className="surface-dark section-space" aria-labelledby="ecosystem-title">
       <Container className="flex flex-col gap-12">
@@ -31,6 +32,7 @@ export function Ecosystem({ ecosystem }: { ecosystem: Messages["ecosystem"] }) {
             ))}
           </ul>
         </div>
+        <MotionToggle label={pauseLabel} className="hidden self-end md:flex" />
       </Container>
     </section>
   );

@@ -1,8 +1,6 @@
 "use client";
 
-import { Pause, Play } from "lucide-react";
-import { useState } from "react";
-
+import { MotionToggle } from "@/components/motion/motion-toggle";
 import { pauseOffscreen } from "@/components/motion/pause-offscreen";
 
 // À esquerda, caminhos irregulares (os problemas); à direita, saídas ordenadas (a solução).
@@ -20,13 +18,6 @@ const outputs = [
 ];
 
 export function LivingCore({ pauseLabel }: { pauseLabel: string }) {
-  const [paused, setPaused] = useState(false);
-
-  function toggle() {
-    document.documentElement.dataset.motion = paused ? "running" : "paused";
-    setPaused(!paused);
-  }
-
   return (
     <div className="flex flex-col items-end gap-3">
       <div ref={pauseOffscreen} data-continuous className="w-full">
@@ -58,15 +49,7 @@ export function LivingCore({ pauseLabel }: { pauseLabel: string }) {
           </g>
         </svg>
       </div>
-      <button
-        type="button"
-        aria-pressed={paused}
-        onClick={toggle}
-        className="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm text-muted-foreground transition-colors hover:text-foreground motion-reduce:hidden"
-      >
-        {paused ? <Play aria-hidden="true" className="size-4" /> : <Pause aria-hidden="true" className="size-4" />}
-        {pauseLabel}
-      </button>
+      <MotionToggle label={pauseLabel} />
     </div>
   );
 }

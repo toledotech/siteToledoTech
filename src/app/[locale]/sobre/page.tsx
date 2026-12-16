@@ -60,7 +60,7 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/sobre">
         </Container>
       </section>
 
-      <Ecosystem ecosystem={t.ecosystem} />
+      <Ecosystem ecosystem={t.ecosystem} pauseLabel={t.ui.pauseMotion} />
       <CTASection closing={t.closing} cta={t.cta} />
     </>
   );

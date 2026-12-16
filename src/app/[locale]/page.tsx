@@ -106,7 +106,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         </Container>
       </section>
 
-      <Ecosystem ecosystem={t.ecosystem} />
+      <Ecosystem ecosystem={t.ecosystem} pauseLabel={t.ui.pauseMotion} />
 
       <section className="surface-light section-space" aria-labelledby="portfolio-title">
         <Container className="flex flex-col gap-10">
