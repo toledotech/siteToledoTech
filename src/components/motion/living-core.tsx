@@ -2,6 +2,8 @@
 
 import { MotionToggle } from "@/components/motion/motion-toggle";
 import { pauseOffscreen } from "@/components/motion/pause-offscreen";
+import { parallax } from "@/components/motion/scroll-effects";
+import { brandAssets } from "@/config/brand";
 
 // À esquerda, caminhos irregulares (os problemas); à direita, saídas ordenadas (a solução).
 const inputs = [
@@ -20,7 +22,8 @@ const outputs = [
 export function LivingCore({ pauseLabel }: { pauseLabel: string }) {
   return (
     <div className="flex flex-col items-end gap-3">
-      <div ref={pauseOffscreen} data-continuous className="w-full">
+      <div ref={parallax} data-parallax className="w-full">
+      <div ref={pauseOffscreen} data-continuous>
         <svg viewBox="0 0 640 480" aria-hidden="true" focusable="false" className="h-auto w-full" fill="none">
           {inputs.map((path, index) => (
             <g key={path}>
@@ -43,11 +46,11 @@ export function LivingCore({ pauseLabel }: { pauseLabel: string }) {
               <circle cx="272" cy="157" r="5" fill="#3c82f5" />
             </g>
             <g className="core-pulse">
-              <path d="M320 204 L351 222 V258 L320 276 L289 258 V222 Z" fill="#1d5bd8" stroke="#22c7e8" strokeWidth="2" />
-              <circle cx="320" cy="240" r="9" fill="#ffffff" />
+              <image href={brandAssets.symbolOnDark} x="272" y="192" width="96" height="96" />
             </g>
           </g>
         </svg>
+      </div>
       </div>
       <MotionToggle label={pauseLabel} />
     </div>

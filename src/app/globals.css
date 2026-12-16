@@ -214,6 +214,25 @@ html[data-motion="paused"] [data-continuous] *,
   animation-play-state: paused;
 }
 
+/* Revelação por seção (400–600 ms, SITE-003). */
+[data-reveal="hidden"] {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+[data-reveal="shown"] {
+  transition:
+    opacity 500ms ease-out,
+    transform 500ms ease-out;
+}
+
+@media print, (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
