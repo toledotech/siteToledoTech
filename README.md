@@ -1,56 +1,57 @@
-# ToledoTech Digital Hub
+# Site ToledoTech
 
-Fundação do site institucional bilíngue da ToledoTech, construída com Next.js, TypeScript, Tailwind CSS e shadcn/ui.
+Site institucional da ToledoTech: Next.js 16, React 19, TypeScript e Tailwind CSS 4.
 
 ## Requisitos
 
-- Node.js 22 ou superior
-- npm 10 ou superior
+Node.js 22.18 ou superior (os testes executam TypeScript direto) e npm 10 ou superior.
 
-## Instalação
-
-```bash
-npm install
-```
-
-No Windows, se a política do PowerShell bloquear `npm.ps1`, use `npm.cmd` no lugar de `npm`.
-
-Copie `.env.example` para `.env.local` e preencha somente as variáveis necessárias para a fase em execução. Nunca versione `.env.local`.
-
-## Comandos
+## Homologação local
 
 ```bash
-npm run dev
-npm run lint
+npm ci
 npm run build
 npm run start
 ```
 
-O servidor de desenvolvimento fica disponível em `http://localhost:3000`. A rota raiz redireciona para `/pt-BR`; a versão em inglês estará em `/en`.
+Abra `http://localhost:3000`. Para desenvolvimento, `npm run dev`.
+No Windows, se o PowerShell bloquear `npm.ps1`, use `npm.cmd`.
+
+## Verificações
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm audit
+```
+
+## Variáveis de ambiente
+
+Ver `.env.example`. Nenhuma é obrigatória para homologar. Sem `NEXT_PUBLIC_SITE_INDEXABLE=true`
+o site bloqueia buscadores e mostra os avisos de conteúdo provisório.
 
 ## Estrutura
 
 ```text
-src/
-  app/[locale]/       # Rotas e layout por idioma
-  components/
-    layout/           # Estrutura compartilhada da interface
-    sections/         # Seções institucionais reutilizáveis
-    ui/               # Componentes shadcn/ui
-  config/             # Configurações estáveis do produto
-  i18n/               # Locales e mensagens tipadas
-  lib/                # Utilitários de baixo nível
-  services/supabase/  # Futura integração de dados
+src/app/[locale]/   páginas (a URL pública não leva o prefixo pt-BR)
+src/components/     layout, seções, cards, movimento, formulário, ui
+src/config/         site e marca
+src/i18n/           idiomas e textos
+src/lib/            diagnóstico, roteamento, metadados
+tests/              testes com node:test
 ```
 
-## Internacionalização
+## Marca
 
-Os idiomas suportados são `pt-BR` (padrão) e `en`. O roteamento utiliza o segmento `[locale]`, configurado em `src/i18n/config.ts`, e `src/proxy.ts` direciona rotas sem idioma ao idioma padrão.
+Os arquivos oficiais ficam em `public/brand/` e são usados sem alteração; os caminhos estão em
+`src/config/brand.ts`. `src/app/favicon.ico`, `icon.png` e `apple-icon.png` são cópias idênticas.
 
-## Supabase e Vercel
+## Pendências antes de publicar
 
-As variáveis necessárias para Supabase estão declaradas em `.env.example`, sem valores sensíveis. A integração de cliente, autenticação e persistência será adicionada apenas na fase de backend. O projeto está pronto para deploy na Vercel sem configuração adicional.
-
-## Estado atual
-
-Esta entrega contém somente a fundação técnica. A interface institucional, conteúdo, logotipo e componentes de página permanecem deliberadamente fora desta fase.
+- Capturas do portfólio e autorização de exposição de cada item.
+- Confirmação da história e do ano de fundação.
+- Revisão jurídica da política de privacidade e identificação da empresa.
+- Teste real do WhatsApp em aparelho.
+- Plano de migração de DNS e e-mail (o site atual está na HostGator).

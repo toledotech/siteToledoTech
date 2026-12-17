@@ -1,13 +1,19 @@
-import type { Locale } from "@/i18n/config";
+import { notFound } from "next/navigation";
 
-import en from "./en";
+import { defaultLocale, isPublishedLocale, type PublishedLocale } from "@/i18n/config";
+
 import ptBR from "./pt-BR";
 
-const messages = {
-  "pt-BR": ptBR,
-  en,
-} as const;
+export type Messages = typeof ptBR;
 
-export function getMessages(locale: Locale) {
+const messages: Record<PublishedLocale, Messages> = {
+  "pt-BR": ptBR,
+};
+
+export function getMessages(locale: string = defaultLocale): Messages {
+  if (!isPublishedLocale(locale)) {
+    notFound();
+  }
+
   return messages[locale];
 }

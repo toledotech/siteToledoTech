@@ -3,21 +3,14 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-transparent text-sm font-semibold whitespace-nowrap transition-[background-color,border-color,color,box-shadow,transform] duration-200 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-md border text-center text-sm font-semibold transition-[background-color,border-color,color,box-shadow,transform] duration-200 select-none active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "bg-action-primary text-on-action-primary shadow-card hover:bg-action-primary-hover hover:shadow-card-hover",
+          "border-transparent bg-action-primary text-on-action-primary shadow-card hover:bg-action-primary-hover hover:shadow-card-hover",
         outline:
-          "border-border-strong bg-transparent text-foreground hover:border-action-primary hover:bg-surface-subtle",
-        secondary:
-          "bg-action-secondary text-foreground hover:bg-action-secondary-hover",
-        ghost:
-          "hover:bg-surface-subtle hover:text-foreground",
-        destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        link: "text-action-primary underline-offset-4 hover:underline",
+          "border-accent bg-transparent text-foreground hover:bg-muted",
       },
       size: {
         default: "h-11 px-5",
