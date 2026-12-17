@@ -27,6 +27,8 @@
   --shadow-card: 0 1px 2px rgb(7 21 48 / 0.08), 0 10px 28px rgb(7 21 48 / 0.1);
   --shadow-card-hover: 0 2px 4px rgb(7 21 48 / 0.1), 0 20px 44px rgb(7 21 48 / 0.18);
 
+  --shadow-glow: 0 0 0 1px rgb(34 199 232 / 0.25), 0 18px 60px rgb(34 199 232 / 0.18);
+
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
@@ -113,7 +115,8 @@
   }
 
   .surface-dark,
-  .surface-navy {
+  .surface-navy,
+  .surface-blue {
     --foreground: var(--brand-white);
     --card: #12294f;
     --muted: #17305a;
@@ -133,6 +136,12 @@
 
   .surface-navy {
     --background: var(--brand-navy);
+  }
+
+  .surface-blue {
+    --background: var(--brand-blue);
+    --muted-foreground: #ffffff;
+    --border: #5b89e6;
   }
 }
 
@@ -154,6 +163,86 @@
   }
 }
 
+/* Hero: luz discreta e um chão em perspectiva para dar profundidade. */
+.hero-backdrop {
+  background-image:
+    radial-gradient(60rem 30rem at 50% 45%, rgb(29 91 216 / 0.28), transparent 70%),
+    radial-gradient(40rem 22rem at 85% 0%, rgb(34 199 232 / 0.12), transparent 70%);
+}
+
+.hero-floor {
+  background-image:
+    linear-gradient(rgb(34 199 232 / 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(34 199 232 / 0.22) 1px, transparent 1px);
+  background-size: 4rem 4rem;
+  mask-image: linear-gradient(transparent, black);
+  transform: perspective(30rem) rotateX(58deg) scale(1.6);
+  transform-origin: bottom;
+}
+
+/* Seções sobem como folhas sobre a anterior. */
+.sheet {
+  position: relative;
+  margin-top: -2rem;
+  border-radius: 2rem 2rem 0 0;
+}
+
+/* Capturas em perspectiva; endireitam com ponteiro ou foco. */
+@media (min-width: 64rem) {
+  .stage-3d img {
+    transform: perspective(90rem) rotateY(7deg);
+    transition: transform 500ms ease-out;
+  }
+
+  .stage-3d-mirrored img {
+    transform: perspective(90rem) rotateY(-7deg);
+  }
+
+  li:hover > .stage-3d img,
+  li:focus-within > .stage-3d img {
+    transform: perspective(90rem) rotateY(0deg);
+  }
+}
+
+/* Gráficos das ofertas: movimento só em resposta à pessoa. */
+.art-run {
+  stroke-dasharray: 8 20;
+  animation: core-flow 4s linear infinite;
+  animation-play-state: paused;
+}
+
+.art-sweep {
+  transform-origin: 160px 100px;
+  animation: core-orbit 4s linear infinite;
+  animation-play-state: paused;
+}
+
+.art-card:is(:hover, :focus-visible, :active) :is(.art-run, .art-sweep) {
+  animation-play-state: running;
+}
+
+.art-layer {
+  transition: transform 300ms ease-out;
+}
+
+.art-card:is(:hover, :focus-visible, :active) .art-layer:nth-child(2) {
+  transform: translateY(-8px);
+}
+
+.art-card:is(:hover, :focus-visible, :active) :is(.art-layer:nth-child(3), .art-layer-top) {
+  transform: translateY(-16px);
+}
+
+.core-spark {
+  stroke-dasharray: 0.1 340;
+  animation: core-spark 7s linear infinite;
+}
+
+.core-orbit-reverse {
+  transform-origin: 720px 220px;
+  animation: core-orbit 46s linear infinite reverse;
+}
+
 /* Movimento contínuo: tempos aprovados na SITE-003. O conteúdo não depende dele. */
 .core-flow {
   stroke-dasharray: 6 22;
@@ -171,7 +260,7 @@
 }
 
 .core-orbit {
-  transform-origin: 320px 240px;
+  transform-origin: 720px 220px;
   animation: core-orbit 30s linear infinite;
 }
 
@@ -200,6 +289,12 @@
 @keyframes core-orbit {
   to {
     transform: rotate(1turn);
+  }
+}
+
+@keyframes core-spark {
+  to {
+    stroke-dashoffset: -340.1;
   }
 }
 
