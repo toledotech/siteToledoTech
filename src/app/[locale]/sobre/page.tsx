@@ -1,4 +1,6 @@
-import { Culture, Direction, History, Manifesto, Values } from "@/components/about/identity";
+import { History } from "@/components/about/history";
+import { Culture, Direction, Values } from "@/components/about/identity";
+import { Manifesto } from "@/components/about/manifesto";
 import { CTASection } from "@/components/sections/cta-section";
 import { Ecosystem } from "@/components/sections/ecosystem";
 import { Method } from "@/components/sections/method";
@@ -15,7 +17,7 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/sobre">
   return (
     <>
       <PageIntro title={t.about.title} lead={t.about.lead} />
-      <History history={t.institutional.history} />
+      <History history={t.institutional.history} pauseLabel={t.ui.pauseMotion} />
       <Purpose purpose={t.institutional.purpose} />
       <Direction institutional={t.institutional} />
       <Values values={t.institutional.values} />

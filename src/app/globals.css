@@ -211,13 +211,12 @@
   animation-play-state: paused;
 }
 
-.art-sweep {
-  transform-origin: 160px 100px;
-  animation: core-orbit 4s linear infinite;
+.art-scan {
+  animation: art-scan 6s ease-in-out infinite alternate;
   animation-play-state: paused;
 }
 
-.art-card:is(:hover, :focus-visible, :active) :is(.art-run, .art-sweep) {
+.art-card:is(:hover, :focus-visible, :focus-within, :active) :is(.art-run, .art-scan) {
   animation-play-state: running;
 }
 
@@ -229,7 +228,7 @@
   transform: translateY(-8px);
 }
 
-.art-card:is(:hover, :focus-visible, :active) :is(.art-layer:nth-child(3), .art-layer-top) {
+.art-card:is(:hover, :focus-visible, :active) .art-layer:nth-child(3) {
   transform: translateY(-16px);
 }
 
@@ -241,6 +240,81 @@
 .core-orbit-reverse {
   transform-origin: 720px 220px;
   animation: core-orbit 46s linear infinite reverse;
+}
+
+/* Desafios: fila antes do gargalo e reação dos cartões a ponteiro ou toque. */
+.queue-dot {
+  animation: queue 2.4s ease-in-out infinite;
+}
+
+.trickle {
+  stroke-dasharray: 4 80;
+  animation: core-flow 9s linear infinite;
+}
+
+.ch-spin,
+.ch-left,
+.ch-right,
+.ch-bubble,
+.ch-bar {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition:
+    transform 300ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.ch-spin {
+  transform-origin: center;
+}
+
+@media (hover: hover) {
+  .challenge-card:hover .ch-spin {
+    transform: rotate(180deg);
+  }
+
+  .challenge-card:hover .ch-left {
+    transform: translateX(-6px);
+  }
+
+  .challenge-card:hover .ch-right {
+    transform: translateX(6px);
+  }
+
+  .challenge-card:hover .ch-bubble {
+    transform: translateY(-5px);
+  }
+
+  .challenge-card:hover .ch-bar {
+    transform: scaleY(1.12);
+  }
+}
+
+.challenge-card:active .ch-spin {
+  transform: rotate(180deg);
+}
+
+.challenge-card:active .ch-bar {
+  transform: scaleY(1.12);
+}
+
+/* Capturas ampliadas: a página atrás não rola. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+.lightbox[open] {
+  animation: lightbox-in 200ms ease-out;
+}
+
+@keyframes lightbox-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.manifesto-mark {
+  background: linear-gradient(transparent 68%, rgb(34 199 232 / 0.35) 68%);
+  box-decoration-break: clone;
 }
 
 /* Movimento contínuo: tempos aprovados na SITE-003. O conteúdo não depende dele. */
@@ -295,6 +369,18 @@
 @keyframes core-spark {
   to {
     stroke-dashoffset: -340.1;
+  }
+}
+
+@keyframes art-scan {
+  to {
+    transform: translateX(506px);
+  }
+}
+
+@keyframes queue {
+  50% {
+    transform: translateX(6px);
   }
 }
 

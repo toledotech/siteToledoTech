@@ -5,21 +5,6 @@ import type { Messages } from "@/i18n/messages";
 
 type Institutional = Messages["institutional"];
 
-export function History({ history }: { history: Institutional["history"] }) {
-  return (
-    <section className="surface-white section-space" aria-labelledby="history-title">
-      <RevealContainer className="grid gap-8 lg:grid-cols-[1fr_1.6fr]">
-        <SectionHeading id="history-title" title={history.title} />
-        <div className="flex max-w-2xl flex-col gap-5 text-lg leading-relaxed text-muted-foreground">
-          {history.paragraphs.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
-          ))}
-        </div>
-      </RevealContainer>
-    </section>
-  );
-}
-
 export function Direction({ institutional }: { institutional: Institutional }) {
   const { positioningTitle, positioning, mission, vision } = institutional;
 
@@ -62,27 +47,6 @@ export function Culture({ culture }: { culture: Institutional["culture"] }) {
       <RevealContainer className="flex flex-col gap-10">
         <SectionHeading id="culture-title" title={culture.title} description={culture.statement} />
         <TermList items={culture.habits} />
-      </RevealContainer>
-    </section>
-  );
-}
-
-export function Manifesto({ manifesto, signature }: { manifesto: Institutional["manifesto"]; signature: string }) {
-  return (
-    <section className="surface-white section-space" aria-labelledby="manifesto-title">
-      <RevealContainer>
-        <div className="mx-auto flex max-w-2xl flex-col gap-6">
-          <h2 id="manifesto-title" className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            {manifesto.title}
-          </h2>
-          {manifesto.paragraphs.map((paragraph) => (
-            <p key={paragraph} className="text-lg leading-8 text-muted-foreground">
-              {paragraph}
-            </p>
-          ))}
-          <p className="text-2xl leading-snug font-semibold text-foreground">{manifesto.closing}</p>
-          <p className="border-t border-border pt-5 font-medium text-accent">ToledoTech, {signature}</p>
-        </div>
       </RevealContainer>
     </section>
   );

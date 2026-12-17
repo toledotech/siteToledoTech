@@ -1,12 +1,16 @@
 import Link from "next/link";
 
+import { getBuildYear } from "@/components/layout/build-year";
+import { CopyrightYear } from "@/components/layout/copyright-year";
 import { Logo } from "@/components/layout/logo";
 import { Container } from "@/components/ui/container";
 import type { Messages } from "@/i18n/messages";
 import { buildWhatsAppUrl, whatsappDisplay } from "@/lib/diagnosis";
 
-export function Footer({ t }: { t: Messages }) {
+export async function Footer({ t }: { t: Messages }) {
   const linkClass = "inline-block rounded-sm py-1 text-sm text-muted-foreground transition-colors hover:text-foreground hover:underline";
+
+  const year = await getBuildYear();
 
   return (
     <footer className="surface-dark border-t border-border">
@@ -36,7 +40,7 @@ export function Footer({ t }: { t: Messages }) {
             </ul>
           </nav>
         </div>
-        <p className="border-t border-border pt-6 text-xs text-muted-foreground">© {t.footer.rights}</p>
+        <p className="border-t border-border pt-6 text-xs text-muted-foreground">© <CopyrightYear fallback={year} /> {t.footer.rights}</p>
       </Container>
     </footer>
   );

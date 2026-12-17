@@ -13,7 +13,8 @@ export function reveal(element: HTMLElement | null) {
       element.dataset.reveal = "shown";
       observer.disconnect();
     },
-    { rootMargin: "0px 0px -48px 0px" },
+    // A margem superior conta como visto o que a rolagem saltou sem passar pela tela.
+    { rootMargin: "100000px 0px -48px 0px" },
   );
   observer.observe(element);
 

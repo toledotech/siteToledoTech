@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 
 import { RevealContainer } from "@/components/motion/reveal-container";
 import { ServiceCard } from "@/components/cards/service-card";
-import { ChallengeArt } from "@/components/graphics/challenge-art";
+import { DiagnosisCard } from "@/components/cards/diagnosis-card";
+import { Challenges } from "@/components/home/challenges";
 import { Hero } from "@/components/home/hero";
 import { CTASection } from "@/components/sections/cta-section";
 import { Method } from "@/components/sections/method";
@@ -29,20 +30,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
     <>
       <Hero hero={t.hero} cta={t.cta} pauseLabel={t.ui.pauseMotion} />
 
-      <section className="surface-light sheet section-space" aria-labelledby="challenges-title">
-        <RevealContainer className="grid gap-14 lg:grid-cols-[1fr_1.7fr]">
-          <SectionHeading id="challenges-title" title={t.challenges.title} className="lg:sticky lg:top-32 lg:self-start" />
-          <ul className="grid gap-x-12 gap-y-14 sm:grid-cols-2 sm:pb-12">
-            {t.challenges.items.map((item, index) => (
-              <li key={item.title} className="flex flex-col items-start gap-4 sm:even:translate-y-12">
-                <ChallengeArt index={index} />
-                <h3 className="text-2xl leading-tight font-semibold tracking-tight text-foreground">{item.title}</h3>
-                <p className="leading-7 text-muted-foreground">{item.description}</p>
-              </li>
-            ))}
-          </ul>
-        </RevealContainer>
-      </section>
+      <Challenges challenges={t.challenges} />
 
       <section className="surface-white section-space" aria-labelledby="value-title">
         <RevealContainer className="flex flex-col gap-8">
@@ -58,9 +46,13 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         <RevealContainer className="flex flex-col gap-12">
           <SectionHeading id="solutions-title" title={t.solutions.title} description={t.solutions.lead} />
           <div className="grid gap-5 lg:grid-cols-12">
-            {t.solutions.items.map((item) => (
-              <ServiceCard key={item.id} id={item.id} title={item.title} description={item.description} href={`/solucoes#${item.id}`} />
-            ))}
+            {t.solutions.items.map((item) =>
+              item.id === "diagnostico" ? (
+                <DiagnosisCard key={item.id} title={item.title} description={item.description} href={`/solucoes#${item.id}`} cta={t.cta} labels={t.solutions.board} />
+              ) : (
+                <ServiceCard key={item.id} id={item.id} title={item.title} description={item.description} href={`/solucoes#${item.id}`} />
+              ),
+            )}
           </div>
         </RevealContainer>
       </section>

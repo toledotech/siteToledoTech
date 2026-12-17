@@ -17,6 +17,8 @@ export const institutional = {
   },
   history: {
     title: "Nossa história",
+    // Rótulos de leitura para os três primeiros parágrafos; o último é a essência.
+    markers: ["2018", "Evolução", "Hoje"],
     paragraphs: [
       "Fundada em 2018, a ToledoTech iniciou sua trajetória no desenvolvimento de sistemas e soluções web, com o propósito de transformar necessidades reais em soluções tecnológicas.",
       "Com a evolução da tecnologia, ampliamos nossa visão e direcionamos nossa atuação para a inteligência artificial aplicada, a automação de processos e a integração de sistemas.",
@@ -69,6 +71,8 @@ export const institutional = {
   },
   manifesto: {
     title: "Manifesto",
+    // Trechos realçados na página; precisam existir literalmente nos parágrafos.
+    highlights: ["o que precisa funcionar melhor?", "Construímos com quem vai usar", "pelo que mudou no trabalho delas"],
     paragraphs: [
       "A ToledoTech começou em 2018 desenvolvendo sistemas e sites. Hoje, também trabalhamos com inteligência artificial, automação e integração. As ferramentas mudaram. O trabalho continua começando com uma pergunta a quem vive o problema: o que precisa funcionar melhor?",
       "Às vezes, a resposta está num pedido que se perde entre conversas. Outras vezes, está numa equipe que digita o mesmo dado em dois sistemas todo dia. É olhando de perto que entendemos onde vale a pena intervir. Construímos com quem vai usar, mostramos cedo, corrigimos o que for preciso e voltamos para conferir se a rotina melhorou.",

@@ -55,6 +55,7 @@ const ptBR = {
     title: "Tecnologia que transforma negócios",
     lead: "Quatro frentes, combinadas conforme o problema de cada empresa.",
     exampleLabel: "Exemplo ilustrativo",
+    board: { bottleneck: "Gargalo", opportunity: "Oportunidade", illustration: "Ilustração" },
     items: [
       {
         id: "inteligencia-artificial",
@@ -124,6 +125,17 @@ const ptBR = {
     featuresTitle: "O que faz",
     technologiesTitle: "Tecnologias",
     galleryTitle: "Por dentro",
+    lightbox: {
+      title: "Capturas ampliadas",
+      image: "Imagem ampliada",
+      of: "de",
+      previous: "Imagem anterior",
+      next: "Próxima imagem",
+      zoomIn: "Aumentar zoom",
+      zoomOut: "Diminuir zoom",
+      reset: "Restaurar tamanho",
+      close: "Fechar",
+    },
     ctaDescription: "Conte como funciona a sua operação. O formulário leva o nome deste projeto na mensagem.",
     ctaLabel: "Conversar sobre este projeto",
   },

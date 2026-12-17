@@ -84,7 +84,7 @@ export default async function ProjectPage({ params }: PageProps<"/[locale]/portf
         </RevealContainer>
       </section>
 
-      <ProjectGallery slug={slug} title={labels.galleryTitle} note={project.shotsNote} shots={project.shots} />
+      <ProjectGallery slug={slug} title={labels.galleryTitle} note={project.shotsNote} shots={project.shots} labels={labels.lightbox} />
 
       <section className="surface-navy section-space">
         <RevealContainer className="flex flex-col items-start gap-6">
