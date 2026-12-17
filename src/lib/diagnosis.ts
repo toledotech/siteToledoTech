@@ -21,10 +21,14 @@ export type DiagnosisResult =
   | { ok: true; data: DiagnosisInput }
   | { ok: false; errors: Partial<Record<DiagnosisField, DiagnosisError>> };
 
-const singleLine = (value: string) => value.replace(/[\p{Cc}\s]+/gu, " ").trim();
+// Controles de direção de texto permitem esconder ou inverter o que a pessoa lê no WhatsApp.
+const bidiControls = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
+
+const singleLine = (value: string) => value.replace(bidiControls, "").replace(/[\p{Cc}\s]+/gu, " ").trim();
 
 const multiLine = (value: string) =>
   value
+    .replace(bidiControls, "")
     .replace(/\r\n?/g, "\n")
     .replace(/(?!\n)\p{Cc}/gu, "")
     .trim();
@@ -55,16 +59,34 @@ export function validateDiagnosis(input: DiagnosisInput): DiagnosisResult {
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, data };
 }
 
+/**
+ * Destaca o valor em negrito no WhatsApp (`*texto*`).
+ * O negrito não atravessa linhas, nem aceita espaço junto aos asteriscos: cada linha é marcada em separado.
+ * Um `*` digitado pela pessoa fecharia o negrito antes da hora, então vira o asterisco matemático "∗".
+ */
+export function boldWhatsApp(value: string) {
+  return value
+    .replace(/\*/g, "\u2217")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => `*${line}*`)
+    .join("\n");
+}
+
 export function buildDiagnosisMessage(data: DiagnosisInput, interestLabel: string, project?: string) {
+  const fields = [
+    ["Nome", data.name],
+    ["Empresa", data.company],
+    ["Interesse", interestLabel],
+    ...(project ? [["Projeto", project]] : []),
+    ["Desafio", data.challenge],
+  ] as const;
+
   return [
     "Olá, ToledoTech! Quero solicitar um diagnóstico.",
-    "",
-    `Nome: ${data.name}`,
-    `Empresa: ${data.company}`,
-    `Interesse: ${interestLabel}`,
-    ...(project ? [`Projeto: ${project}`] : []),
-    `Desafio: ${data.challenge}`,
-  ].join("\n");
+    ...fields.map(([label, value]) => `${label}: ${boldWhatsApp(value)}`),
+  ].join("\n\n");
 }
 
 export function buildWhatsAppUrl(message?: string) {

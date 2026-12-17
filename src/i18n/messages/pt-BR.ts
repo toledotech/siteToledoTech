@@ -35,6 +35,7 @@ const ptBR = {
     tagline: "Soluções Integradas em Tecnologia",
     privacy: "Política de privacidade",
     rights: "ToledoTech. Todos os direitos reservados.",
+    legal: "Marca comercial de TOLEDO NEGOCIOS DIGITAIS LTDA, CNPJ 30.005.066/0001-35.",
   },
   hero: {
     kicker: "Tecnologia com propósito",
@@ -191,14 +192,16 @@ const ptBR = {
   privacy: {
     title: "Política de privacidade",
     lead: "Como este site trata o que você informa.",
-    previewNotice: "Homologação: texto a revisar juridicamente antes da publicação, incluindo a identificação da empresa responsável.",
+    previewNotice: "Homologação: texto a revisar juridicamente antes da publicação. Também falta confirmar a situação cadastral atual da empresa e o prazo de guarda das conversas.",
     sections: [
+      { title: "Quem é o responsável", paragraphs: ["O site da marca ToledoTech é mantido por TOLEDO NEGOCIOS DIGITAIS LTDA, CNPJ 30.005.066/0001-35, de Goiânia (GO)."] },
       { title: "O que você informa", paragraphs: ["No formulário de diagnóstico você pode informar nome, empresa, interesse e a descrição de um desafio. Se você chegar ao formulário pela página de um projeto, o nome do projeto entra na mensagem. Não pedimos documentos, senhas nem dados sensíveis, e orientamos a não incluí-los."] },
-      { title: "O que acontece com esses dados", paragraphs: ["O site monta uma mensagem no seu próprio navegador e abre o WhatsApp. Nada é gravado em banco de dados do site.", "O texto segue no endereço do link do WhatsApp, serviço da Meta, e por isso pode ficar no histórico do seu navegador. O WhatsApp trata as informações conforme a política dele."] },
-      { title: "Para que usamos", paragraphs: ["Se você enviar a mensagem, usamos as informações para responder ao seu contato e preparar o diagnóstico solicitado."] },
-      { title: "Dados técnicos", paragraphs: ["O serviço de hospedagem pode registrar dados técnicos de acesso, como endereço IP e navegador, para funcionamento e segurança. O site não usa cookies de publicidade nem ferramentas de análise de audiência."] },
-      { title: "Seus direitos", paragraphs: ["Pela Lei Geral de Proteção de Dados (Lei 13.709/2018), você pode pedir confirmação do tratamento, acesso, correção ou exclusão dos seus dados, além de informações sobre compartilhamento.", "Faça o pedido pelo WhatsApp (62) 98267-8004."] },
+      { title: "O que acontece com esses dados", paragraphs: ["O site monta uma mensagem no seu próprio navegador e abre o WhatsApp. O site não envia esses dados a nenhum servidor nosso e não os grava em banco de dados.", "O texto segue no endereço do link do WhatsApp, serviço da Meta, e por isso pode ficar no histórico do seu navegador. O WhatsApp trata as informações conforme a política dele. A mensagem só chega até nós se você a enviar por lá."] },
+      { title: "Para que usamos", paragraphs: ["Se você enviar a mensagem, usamos as informações para responder ao seu contato e preparar o diagnóstico solicitado. A conversa fica no WhatsApp da ToledoTech enquanto for necessária para esse atendimento."] },
+      { title: "Dados técnicos", paragraphs: ["As páginas, as fontes e as imagens são servidas pelo próprio site, sem recursos de terceiros. O serviço de hospedagem pode registrar dados técnicos de acesso, como endereço IP e navegador, para funcionamento e segurança. O site não usa cookies de publicidade nem ferramentas de análise de audiência."] },
+      { title: "Seus direitos", paragraphs: ["Pela Lei Geral de Proteção de Dados (Lei 13.709/2018), você pode pedir confirmação do tratamento, acesso, correção ou exclusão dos seus dados, além de informações sobre compartilhamento."] },
     ],
+    channel: { lead: "Faça o pedido pelo e-mail", or: "ou pelo WhatsApp" },
   },
   notFound: {
     title: "Página não encontrada",

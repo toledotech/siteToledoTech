@@ -1,4 +1,4 @@
-// Redações oficiais da Identidade Estratégica e Cultura Organizacional v1.0 (16/12/2026).
+// Redações oficiais da Identidade Estratégica e Cultura Organizacional v1.1 (17/12/2026).
 // Fonte canônica: página "01 · ToledoTech" no Notion. Não reescreva as declarações aqui.
 export const institutional = {
   positioning:
@@ -10,7 +10,7 @@ export const institutional = {
   },
   purpose: {
     title: "Nosso propósito",
-    statement: "Prosperar resolvendo problemas reais com tecnologia e ajudar outros a prosperar também.",
+    statement: "Construir uma empresa que prospera pelo seu trabalho e encontra no crescimento a oportunidade de abençoar outras pessoas.",
     detail:
       "Para a ToledoTech, isso significa compartilhar o que aprendemos, abrir portas para pessoas e ajudar negócios a crescer. À medida que a empresa prospera, cresce também sua capacidade de ensinar, criar oportunidades e apoiar quem está construindo o próprio caminho.",
     link: { href: "/sobre", label: "Conhecer a ToledoTech" },
@@ -78,7 +78,7 @@ export const institutional = {
       "Às vezes, a resposta está num pedido que se perde entre conversas. Outras vezes, está numa equipe que digita o mesmo dado em dois sistemas todo dia. É olhando de perto que entendemos onde vale a pena intervir. Construímos com quem vai usar, mostramos cedo, corrigimos o que for preciso e voltamos para conferir se a rotina melhorou.",
       "Queremos que as empresas nos recomendem pelo que mudou no trabalho delas. E queremos que o crescimento da ToledoTech amplie o que podemos fazer por outras pessoas. Isso significa dividir o que aprendemos, abrir portas para quem está começando e ajudar outros negócios a crescer.",
     ],
-    closing: "É assim que queremos prosperar e ajudar outros a prosperar também.",
+    closing: "É assim que queremos prosperar pelo nosso trabalho e fazer do nosso crescimento uma oportunidade de abençoar outras pessoas.",
   },
   areas: {
     title: "Onde isso aparece na rotina",

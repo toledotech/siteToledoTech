@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildDiagnosisMessage, buildWhatsAppUrl, limits, validateDiagnosis } from "../src/lib/diagnosis.ts";
+import { boldWhatsApp, buildDiagnosisMessage, buildWhatsAppUrl, limits, validateDiagnosis } from "../src/lib/diagnosis.ts";
 
 const valid = {
   name: "Maria Souza",
@@ -62,6 +62,46 @@ test("a URL aponta para o número oficial e codifica a mensagem", () => {
 });
 
 test("inclui o projeto de origem na mensagem só quando informado", () => {
-  assert.match(buildDiagnosisMessage(valid, interestLabel, "DOCVELIUM"), /\nProjeto: DOCVELIUM\n/);
+  assert.match(buildDiagnosisMessage(valid, interestLabel, "DOCVELIUM"), /\n\nProjeto: \*DOCVELIUM\*\n\n/);
   assert.doesNotMatch(buildDiagnosisMessage(valid, interestLabel), /Projeto:/);
+});
+
+test("a mensagem destaca só os valores, separa os campos com linha em branco e mantém a saudação e os rótulos", () => {
+  assert.equal(
+    buildDiagnosisMessage(valid, interestLabel),
+    [
+      "Olá, ToledoTech! Quero solicitar um diagnóstico.",
+      "Nome: *Maria Souza*",
+      "Empresa: *Padaria Central*",
+      "Interesse: *Automação e integração*",
+      "Desafio: *Lançamos pedidos à mão em duas planilhas.*",
+    ].join("\n\n"),
+  );
+});
+
+test("o negrito é aplicado linha a linha e ignora linhas vazias e espaços nas pontas", () => {
+  assert.equal(boldWhatsApp("  primeira  \n\n   \nsegunda"), "*primeira*\n*segunda*");
+});
+
+test("asteriscos digitados pela pessoa não fecham o negrito nem abrem outro", () => {
+  const bold = boldWhatsApp("preço *promo* e **dobro**");
+
+  assert.equal(bold.match(/\*/g)?.length, 2);
+  assert.ok(bold.startsWith("*") && bold.endsWith("*"));
+  assert.ok(bold.includes("\u2217promo\u2217"));
+});
+
+test("a mensagem preserva acentos, emoji e quebras de linha na URL", () => {
+  const message = buildDiagnosisMessage({ ...valid, challenge: "Atendimento 😀\nsó às 18h *urgente*" }, interestLabel);
+  const decoded = new URL(buildWhatsAppUrl(message)).searchParams.get("text");
+
+  assert.equal(decoded, message);
+  assert.ok(message.includes("Desafio: *Atendimento 😀*\n*só às 18h \u2217urgente\u2217*"));
+});
+
+test("remove controles de direção do texto que escondem ou invertem o conteúdo", () => {
+  const result = validateDiagnosis({ ...valid, name: "Ana\u202Etrap", challenge: "ok\u2066 mesmo" });
+
+  assert.equal(result.ok && result.data.name, "Anatrap");
+  assert.equal(result.ok && result.data.challenge, "ok mesmo");
 });

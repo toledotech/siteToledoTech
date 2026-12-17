@@ -15,7 +15,7 @@ Aqui a stack é **Next.js 16 (App Router)**, não React + Vite, e não há Supab
 ## Regras do projeto
 
 - Textos da interface em `src/i18n/messages/` (`pt-BR*.ts`). Não publique idioma incompleto.
-- As declarações de `pt-BR-institutional.ts` são as oficiais da identidade v1.0 (Notion). Não as reescreva aqui.
+- As declarações de `pt-BR-institutional.ts` são as oficiais da identidade v1.1 (Notion). Não as reescreva aqui.
 - Capturas em `public/portfolio/` só com dados fictícios: o repositório é público.
 - Cada seção declara sua superfície (`surface-dark`, `surface-navy`, `surface-light`, `surface-white`).
 - Sem `useEffect` direto (regra de lint): use estado derivado, eventos ou ref callbacks.

@@ -40,7 +40,12 @@ export async function Footer({ t }: { t: Messages }) {
             </ul>
           </nav>
         </div>
-        <p className="border-t border-border pt-6 text-xs text-muted-foreground">© <CopyrightYear fallback={year} /> {t.footer.rights}</p>
+        <div className="flex flex-col gap-1 border-t border-border pt-6 text-xs text-muted-foreground">
+          <p>
+            © <CopyrightYear fallback={year} /> {t.footer.rights}
+          </p>
+          <p>{t.footer.legal}</p>
+        </div>
       </Container>
     </footer>
   );
