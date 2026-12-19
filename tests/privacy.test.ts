@@ -17,6 +17,14 @@ test("a política não promete o que o site não faz", () => {
   assert.doesNotMatch(text, /cookies? de análise|google analytics|pixel/i);
 });
 
+test("a política segue a diretriz aprovada e evita a expressão absoluta", () => {
+  assert.doesNotMatch(text, /vendemos|cedemos/i);
+  assert.match(text, /não comercializ/);
+  assert.match(text, /compartilhamento necessário/);
+  assert.match(text, /publicidade não solicitada/);
+  assert.match(text, /possibilidade de não consentir/);
+});
+
 test("a política identifica o responsável e mantém o aviso de homologação", () => {
   assert.match(text, /30\.005\.066\/0001-35/);
   assert.match(text, /previewNotice: "Homologação/);
