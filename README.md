@@ -6,6 +6,10 @@ Site institucional da ToledoTech: Next.js 16, React 19, TypeScript e Tailwind CS
 
 Node.js 22.18 ou superior (os testes executam TypeScript direto) e npm 10 ou superior.
 
+Versão de referência: Node 24, registrada em `.nvmrc` e usada pelo CI (`setup-node` lê esse arquivo).
+Lint, typecheck, testes e build foram executados e passaram em Node 22.18.0 (piso do `engines`),
+24.24.0 e 26.15.1 em 20/12/2026. Para trocar a versão do CI, altere só o `.nvmrc`.
+
 ## Homologação local
 
 ```bash
@@ -29,8 +33,22 @@ npm audit
 
 ## Variáveis de ambiente
 
-Ver `.env.example`. Nenhuma é obrigatória para homologar. Sem `NEXT_PUBLIC_SITE_INDEXABLE=true`
-o site bloqueia buscadores e mostra os avisos de conteúdo provisório.
+Ver `.env.example`. Nenhuma é obrigatória para homologar. Duas chaves independentes controlam a publicação
+(a lógica está em `src/lib/publication.ts` e é testada):
+
+| `NEXT_PUBLIC_SITE_INDEXABLE` | `NEXT_PUBLIC_SITE_HIDE_HOMOLOGATION_NOTICE` | Buscadores (robots e metadados) | Avisos de homologação |
+| --- | --- | --- | --- |
+| vazio | vazio | bloqueados | visíveis (padrão) |
+| `true` | vazio | liberados | visíveis |
+| vazio | `true` | bloqueados | escondidos |
+| `true` | `true` | liberados | escondidos |
+
+- Só o valor exato `true` muda o padrão. Qualquer outro valor (`TRUE`, `1`, `yes`, espaço) mantém o site bloqueado e com avisos.
+- Indexar o site não remove os avisos. Esconder os avisos exige decisão explícita, depois de resolvidas as pendências abaixo.
+- `noindex` só pede aos buscadores que não listem o site: não é controle de acesso.
+- As variáveis `NEXT_PUBLIC_*` entram no código no `npm run build`. Mudar o valor exige novo build.
+- O texto "Versão em homologação" da política de privacidade é conteúdo fixo e não depende dessas chaves.
+- O `sitemap.xml` é servido mesmo com o site bloqueado; o bloqueio vem do `robots.txt` e do `noindex`.
 
 ## Estrutura
 
