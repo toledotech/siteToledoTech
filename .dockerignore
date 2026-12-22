@@ -1,0 +1,21 @@
+# Fora do contexto de build: dependências e saídas (a imagem instala e compila por conta própria).
+node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# Controle de versão, automações e documentação interna.
+.git
+.github
+.claude
+
+# Segredos e arquivos locais: nunca entram na imagem.
+.env
+.env.*
+!.env.example
+*.pem
+npm-debug.log*
+.DS_Store

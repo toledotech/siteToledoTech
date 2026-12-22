@@ -40,6 +40,8 @@ const legacyRedirects = [
 ];
 
 const nextConfig: NextConfig = {
+  // Só a imagem Docker liga este modo (NEXT_OUTPUT=standalone no Dockerfile); o build normal não muda.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
