@@ -53,6 +53,7 @@ bash scripts/smoke-container.sh toledotech-site:local
 - Para rodar com sistema de arquivos somente leitura, monte a pasta de cache do Next em `tmpfs`: `--read-only --tmpfs /tmp --tmpfs /app/.next/cache:uid=1000,gid=1000`.
 - Medido em 22/12/2026: ~66 MiB de memória em uso com limite de 512 MiB, sob algumas requisições.
 - A imagem base é fixada pelo digest no `Dockerfile`; atualize junto com o Node (`.nvmrc`).
+- Publicação da imagem de **homologação** (`.github/workflows/publicar-homologacao.yml`, só manual, **ainda nunca executado**): constrói uma vez, testa essa imagem, e só com `publicar` ligado envia o mesmo conteúdo ao GHCR e confere o artefato baixado pelo digest (`scripts/publish-image.sh`). Não faz deploy, não publica imagem de produção e não cria tokens. Depende de decisões pendentes (registro, DNS, proteção de acesso, backup); a publicação real exige autorização própria.
 
 ## Variáveis de ambiente
 
