@@ -31,6 +31,29 @@ npm run build
 npm audit
 ```
 
+## Imagem Docker
+
+O `Dockerfile` gera uma imagem enxuta (Next.js em modo `standalone`, usuário sem privilégios, healthcheck). O build deve rodar
+no GitHub Actions (`.github/workflows/docker-image.yml`), não na VPS: 1 vCPU e 2 GB de RAM são justos para compilar o Next.
+O fluxo atual só constrói as imagens e roda `scripts/smoke-container.sh`; **não publica imagem em registro e não faz deploy**.
+O workflow roda em todo pull request (sem filtro de caminhos, porque o build usa o repositório inteiro) e também manualmente.
+
+```bash
+# homologação (padrão: site bloqueado para buscadores, avisos visíveis)
+docker build -t toledotech-site:local .
+# produção (imagem própria: as variáveis NEXT_PUBLIC_* entram no código durante o build)
+docker build -t toledotech-site:prod --build-arg NEXT_PUBLIC_SITE_INDEXABLE=true .
+# teste de fumaça (use a imagem de homologação)
+bash scripts/smoke-container.sh toledotech-site:local
+```
+
+- Argumentos de build: `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SITE_INDEXABLE`, `NEXT_PUBLIC_SITE_HIDE_HOMOLOGATION_NOTICE` (ver tabela acima).
+- A imagem escuta na porta 3000 e foi pensada para ficar atrás de um proxy reverso com TLS (o proxy não deve reescrever os cabeçalhos de segurança). **Ainda não foi testada atrás do Traefik/EasyPanel nem na VPS**: o teste de fumaça fala direto com o container.
+- Homologação e produção são imagens diferentes (as variáveis `NEXT_PUBLIC_*` entram no código no build). O CI constrói e testa as duas separadamente; o teste de produção exige o oposto da homologação (sem `noindex`, `robots.txt` liberado). Identificar e promover cada imagem para o ambiente certo é decisão pendente.
+- Para rodar com sistema de arquivos somente leitura, monte a pasta de cache do Next em `tmpfs`: `--read-only --tmpfs /tmp --tmpfs /app/.next/cache:uid=1000,gid=1000`.
+- Medido em 22/12/2026: ~66 MiB de memória em uso com limite de 512 MiB, sob algumas requisições.
+- A imagem base é fixada pelo digest no `Dockerfile`; atualize junto com o Node (`.nvmrc`).
+
 ## Variáveis de ambiente
 
 Ver `.env.example`. Nenhuma é obrigatória para homologar. Duas chaves independentes controlam a publicação
