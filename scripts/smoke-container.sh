@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
-# Teste de fumaça da imagem Docker do site. Uso: scripts/smoke-container.sh <imagem> [porta]
+# Teste de fumaça da imagem Docker do site. Uso: scripts/smoke-container.sh <imagem> [porta] [homologacao|producao]
 # Sobe o container com restrições parecidas com as da produção (somente leitura, sem privilégios extras,
 # memória e CPU limitadas; o cache de imagens do Next fica em tmpfs), confere cabeçalhos, redirecionamentos, 404, imagens e usuário, e remove o container.
-# Espera uma imagem de homologação (sem NEXT_PUBLIC_SITE_INDEXABLE=true): o teste confere o bloqueio a buscadores.
+# O terceiro argumento diz qual imagem está sendo testada e muda só a verificação de buscadores:
+#   homologacao (padrão): imagem sem NEXT_PUBLIC_SITE_INDEXABLE=true; o teste exige o bloqueio (noindex e Disallow: /).
+#   producao: imagem construída com NEXT_PUBLIC_SITE_INDEXABLE=true; o teste exige o oposto (sem noindex, robots libera e aponta o sitemap).
+# As duas imagens são artefatos diferentes (as variáveis NEXT_PUBLIC_* entram no build) e precisam ser testadas separadamente.
 set -euo pipefail
 
 IMAGE="${1:?uso: $0 <imagem> [porta]}"
 PORT="${2:-3999}"
+MODE="${3:-homologacao}"
+case "$MODE" in homologacao | producao) ;; *) echo "modo inválido: '$MODE' (use homologacao ou producao)" >&2; exit 2 ;; esac
 NAME="toledotech-smoke-$$"
 BASE="http://127.0.0.1:${PORT}"
 FAILS=0
@@ -56,8 +61,17 @@ contains "Referrer-Policy presente" "$HOME_HEADERS" "referrer-policy:"
 contains "Permissions-Policy presente" "$HOME_HEADERS" "permissions-policy:"
 if [[ "${HOME_HEADERS,,}" == *"x-powered-by"* ]]; then fail "X-Powered-By não deve existir"; else ok "sem X-Powered-By"; fi
 
-contains "homologação bloqueia buscadores (meta)" "$(curl -s "$BASE/" || true)" "noindex"
-contains "robots.txt bloqueia tudo" "$(curl -s "$BASE/robots.txt" || true)" "Disallow: /"
+HOME_HTML="$(curl -s "$BASE/" || true)"
+ROBOTS="$(curl -s "$BASE/robots.txt" || true)"
+if [ "$MODE" = "homologacao" ]; then
+  contains "homologação bloqueia buscadores (meta)" "$HOME_HTML" "noindex"
+  contains "robots.txt bloqueia tudo" "$ROBOTS" "Disallow: /"
+else
+  if [[ "${HOME_HTML,,}" == *noindex* ]]; then fail "produção não pode ter noindex"; else ok "produção sem noindex"; fi
+  if [[ "${ROBOTS,,}" == *disallow:* ]]; then fail "produção não pode ter Disallow no robots.txt"; else ok "robots.txt de produção sem Disallow"; fi
+  contains "robots.txt de produção libera o site" "$ROBOTS" "Allow: /"
+  contains "robots.txt de produção aponta o sitemap" "$ROBOTS" "Sitemap: https://"
+fi
 
 for path in /solucoes /sobre /portfolio /contato /privacidade /portfolio/docvelium /portfolio/tgestchurch /portfolio/toledo-terraplanagem /sitemap.xml; do
   check "GET $path" "$(code "$BASE$path")" "200"

@@ -4,16 +4,10 @@ name: Imagem Docker
 # e NÃO faz deploy: enviar a imagem a um registro e implantar na VPS são etapas com missão e autorização próprias.
 # O build é feito aqui para não sobrecarregar a VPS (1 vCPU e 2 GB de RAM).
 
+# Sem filtro de caminhos de propósito: o build usa o repositório inteiro (src/, public/, i18n, dependências), então qualquer
+# alteração de PR pode quebrar ou mudar a imagem. Filtrar por pasta deixaria PRs só de código passarem sem verificação.
 on:
   pull_request:
-    paths:
-      - Dockerfile
-      - .dockerignore
-      - next.config.ts
-      - package.json
-      - package-lock.json
-      - scripts/smoke-container.sh
-      - .github/workflows/docker-image.yml
   workflow_dispatch:
 
 permissions:
@@ -34,6 +28,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      # As imagens de homologação e de produção são artefatos diferentes (NEXT_PUBLIC_* entram no build):
+      # cada uma é construída e testada separadamente, com a verificação de buscadores própria do seu modo.
       # Imagem de homologação (padrões do Dockerfile): site bloqueado para buscadores.
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
@@ -41,14 +37,28 @@ jobs:
           push: false
           load: true
           provenance: false
-          tags: toledotech-site:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Teste de fumaça do container
-        run: bash scripts/smoke-container.sh toledotech-site:ci
+          tags: toledotech-site:ci-homolog
+          cache-from: type=gha,scope=homolog
+          cache-to: type=gha,mode=max,scope=homolog
+      - name: Teste de fumaça da imagem de homologação
+        run: bash scripts/smoke-container.sh toledotech-site:ci-homolog 3999 homologacao
+      # Imagem de produção: só muda o argumento que libera os buscadores.
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          push: false
+          load: true
+          provenance: false
+          tags: toledotech-site:ci-prod
+          build-args: |
+            NEXT_PUBLIC_SITE_INDEXABLE=true
+          cache-from: type=gha,scope=prod
+          cache-to: type=gha,mode=max,scope=prod
+      - name: Teste de fumaça da imagem de produção
+        run: bash scripts/smoke-container.sh toledotech-site:ci-prod 3998 producao
       - name: Tamanho da imagem
         run: |
           {
-            echo "### Imagem toledotech-site:ci"
-            docker image ls toledotech-site:ci --format 'Tamanho em disco: {{.Size}}'
+            echo "### Imagens de teste"
+            docker image ls toledotech-site --format '{{.Tag}}: {{.Size}}'
           } >> "$GITHUB_STEP_SUMMARY"
