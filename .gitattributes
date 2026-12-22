@@ -1,0 +1,4 @@
+# Arquivos lidos por Linux (Docker, CI) precisam de fim de linha LF mesmo em checkouts no Windows.
+*.sh text eol=lf
+Dockerfile text eol=lf
+.dockerignore text eol=lf
