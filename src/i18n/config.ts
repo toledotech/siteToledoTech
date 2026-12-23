@@ -1,9 +1,15 @@
+// Sem imports: também é executado pelo `node --test`.
 export const locales = ["pt-BR", "en"] as const;
 
 export type Locale = (typeof locales)[number];
 
-export const defaultLocale: Locale = "pt-BR";
+export const defaultLocale = "pt-BR" satisfies Locale;
 
-export function isLocale(value: string | undefined): value is Locale {
-  return locales.some((locale) => locale === value);
+/** Só entram aqui idiomas com todo o conteúdo traduzido. */
+export const publishedLocales = [defaultLocale] as const;
+
+export type PublishedLocale = (typeof publishedLocales)[number];
+
+export function isPublishedLocale(value: string): value is PublishedLocale {
+  return publishedLocales.some((locale) => locale === value);
 }

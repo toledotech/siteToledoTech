@@ -1,35 +1,36 @@
-import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
 
-import { ArrowUpRight } from "lucide-react";
-
+import { SolutionArt } from "@/components/graphics/solution-art";
 import { cn } from "@/lib/utils";
 
 type ServiceCardProps = {
-  icon: LucideIcon;
+  id: string;
   title: string;
   description: string;
-  href?: string;
-  className?: string;
+  href: string;
 };
 
-export function ServiceCard({ icon: Icon, title, description, href, className }: ServiceCardProps) {
-  const content = (
-    <>
-      <div className="flex size-12 items-center justify-center rounded-md bg-accent text-accent-foreground">
-        <Icon aria-hidden="true" />
-      </div>
-      <div className="flex flex-1 flex-col gap-3">
-        <h3 className="text-display text-xl font-semibold tracking-[-0.01em] text-foreground">{title}</h3>
-        <p className="text-sm leading-6 text-muted-foreground">{description}</p>
-      </div>
-      {href ? <ArrowUpRight aria-hidden="true" className="text-action-primary" /> : null}
-    </>
-  );
+// Cada oferta tem tamanho, superfície e composição próprios.
+const layouts: Record<string, { card: string; art: string }> = {
+  "inteligencia-artificial": { card: "surface-dark tech-grid justify-between lg:col-span-7 lg:row-span-2 sm:p-10", art: "my-auto h-auto w-full" },
+  automacao: { card: "surface-dark lg:col-span-5", art: "mx-auto h-auto w-full max-w-md" },
+  sistemas: { card: "surface-blue lg:col-span-5", art: "mx-auto h-auto w-full max-w-md" },
+};
 
-  const classes = cn(
-    "group flex min-h-64 flex-col gap-6 rounded-xl border border-border bg-card p-6 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-1 hover:border-border-strong hover:shadow-card-hover",
-    className,
-  );
+export function ServiceCard({ id, title, description, href }: ServiceCardProps) {
+  const layout = layouts[id] ?? { card: "surface-dark lg:col-span-6", art: "" };
+  const featured = id === "inteligencia-artificial";
 
-  return href ? <a className={classes} href={href}>{content}</a> : <article className={classes}>{content}</article>;
+  return (
+    <Link
+      href={href}
+      className={cn("art-card relative flex flex-col gap-8 overflow-hidden rounded-3xl border border-border p-6 transition-[border-color,box-shadow] duration-200 hover:border-cyan hover:shadow-glow", layout.card)}
+    >
+      <SolutionArt id={id} className={layout.art} />
+      <span className="flex flex-col gap-3">
+        <h3 className={cn("text-2xl font-semibold tracking-tight text-foreground", featured && "text-3xl sm:text-5xl")}>{title}</h3>
+        <span className={cn("max-w-xl text-base leading-7 text-muted-foreground", featured && "sm:text-lg")}>{description}</span>
+      </span>
+    </Link>
+  );
 }

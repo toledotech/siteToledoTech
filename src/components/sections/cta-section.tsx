@@ -1,32 +1,29 @@
-import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
-import { Container } from "@/components/ui/container";
+import { RevealContainer } from "@/components/motion/reveal-container";
+import { buttonVariants } from "@/components/ui/button";
+import type { Messages } from "@/i18n/messages";
 
-type CTASectionProps = {
-  eyebrow?: string;
-  title: string;
-  description: string;
-  action: {
-    label: string;
-    href: string;
-  };
-};
-
-export function CTASection({ eyebrow, title, description, action }: CTASectionProps) {
+export function CTASection({ closing, cta }: { closing: Messages["closing"]; cta: Messages["cta"] }) {
   return (
-    <section className="section-space bg-surface-inverse text-on-inverse">
-      <Container className="tech-grid rounded-2xl border border-on-inverse/15 px-6 py-12 sm:px-10 lg:px-14">
-        <div className="flex max-w-2xl flex-col items-start gap-6">
-          {eyebrow ? <p className="text-xs font-bold tracking-[0.12em] text-action-secondary uppercase">{eyebrow}</p> : null}
-          <h2 className="text-display text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">{title}</h2>
-          <p className="text-base leading-relaxed text-on-inverse/75">{description}</p>
-          <Button render={<a href={action.href} />} nativeButton={false} variant="secondary" size="lg">
-            {action.label}
-            <ArrowRight aria-hidden="true" data-icon="inline-end" />
-          </Button>
+    <section className="surface-navy section-space">
+      <RevealContainer>
+        <div className="surface-dark tech-grid relative isolate flex flex-col items-start gap-6 overflow-hidden rounded-3xl border border-border px-6 py-14 sm:px-10 lg:px-16 lg:py-20">
+          {/* As saídas ordenadas do hero chegam aqui e se encontram. */}
+          <svg viewBox="0 0 500 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false" fill="none" className="absolute inset-y-0 right-0 -z-10 hidden h-full w-1/2 md:block">
+            {[30, 95, 160, 225, 290].map((y) => (
+              <path key={y} d={`M500 ${y}H330L250 160H120`} stroke="#3c82f5" strokeOpacity="0.55" strokeWidth="1.5" />
+            ))}
+            <circle cx="120" cy="160" r="7" fill="#22c7e8" />
+            <circle cx="120" cy="160" r="20" stroke="#22c7e8" strokeOpacity="0.5" />
+          </svg>
+          <h2 className="max-w-2xl text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">{closing.title}</h2>
+          <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">{closing.description}</p>
+          <Link href={cta.href} className={buttonVariants({ size: "lg" })}>
+            {cta.label}
+          </Link>
         </div>
-      </Container>
+      </RevealContainer>
     </section>
   );
 }

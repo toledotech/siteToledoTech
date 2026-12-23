@@ -1,0 +1,186 @@
+name: Publicar imagem de homologação
+
+# Só manual. Constrói UMA vez a imagem de HOMOLOGAÇÃO, testa essa imagem e, se pedido, envia o mesmo conteúdo ao GHCR
+# (registro do GitHub) em QUARENTENA, confere o artefato baixado pelo digest e só então cria a tag final.
+# NÃO faz deploy, NÃO cria tag de produção, NÃO mexe em visibilidade de pacote, VPS, DNS nem contas.
+# A imagem de produção fica fora deste fluxo: ela exige missão e autorização próprias.
+#
+# "publicar" começa desligado: sem ele, o fluxo só constrói e testa (não usa o registro e não recebe permissão de escrita).
+#
+# LIMITE DESTE ARQUIVO COMO CONTROLE: as conferências abaixo (ref permitido, commit informado) estão escritas no próprio
+# workflow. Quem consegue alterar este arquivo ou a branch permitida consegue alterar a regra. Elas evitam erro e acidente;
+# NÃO são um controle de segurança independente. O controle independente (ambiente do GitHub com aprovação obrigatória,
+# proteção das branches e tags) depende de configuração no GitHub e está só proposto, no registro da missão.
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Publicar no GHCR (desligado = só construir e testar)"
+        type: boolean
+        default: false
+      commit_revisado:
+        description: "Commit completo (40 caracteres) que foi revisado e aprovado; obrigatório ao publicar"
+        type: string
+        default: ""
+
+# Nenhuma permissão por padrão; cada job declara o mínimo de que precisa.
+permissions: {}
+
+concurrency:
+  group: publicar-homologacao
+  cancel-in-progress: false
+
+env:
+  # Endereço público da homologação (proposto; o registro DNS ainda não existe). Entra no código no build.
+  SITE_URL: https://homolog.toledotech.com.br
+
+jobs:
+  construir:
+    name: Construir e testar
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Só lê o repositório. O token deste job não escreve em registro nem em pacotes, e o build roda código de dependências.
+    permissions:
+      contents: read
+    outputs:
+      identidade: ${{ steps.imagem.outputs.identidade }}
+      commit: ${{ github.sha }}
+    steps:
+      - name: Conferir o ref
+        env:
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          PUBLICAR: ${{ inputs.publicar }}
+          REVISADO: ${{ inputs.commit_revisado }}
+        run: |
+          # A publicação só sai de refs autorizados e do commit que a pessoa informou ter revisado.
+          # Teste sem publicar pode rodar em qualquer branch.
+          if [ "$PUBLICAR" = "true" ]; then
+            case "$REF" in
+              refs/heads/main | refs/heads/feat/site-004-mvp) ;;
+              *) echo "Ref não autorizado para publicar: $REF" >&2; exit 1 ;;
+            esac
+            if [[ ! "$REVISADO" =~ ^[0-9a-f]{40}$ ]] || [ "$REVISADO" != "$SHA" ]; then
+              echo "O commit informado não é o commit desta execução ($SHA)." >&2
+              exit 1
+            fi
+          fi
+      # Ações fixadas pelo SHA do commit da release (o comentário indica a release), não por tag móvel.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      # Sem cache de build de propósito: cache não garante identidade do artefato e uma imagem publicada
+      # não deve depender de cache gravado por outra execução. A imagem é construída uma única vez aqui.
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          push: false
+          load: true
+          provenance: false
+          sbom: false
+          no-cache: true
+          tags: toledotech-site:homolog
+          build-args: |
+            NEXT_PUBLIC_SITE_URL=${{ env.SITE_URL }}
+      - name: Teste de fumaça da imagem construída
+        run: bash scripts/smoke-container.sh toledotech-site:homolog 3999 homologacao "$SITE_URL"
+      - name: Registrar a identidade da imagem e guardar o arquivo
+        id: imagem
+        run: |
+          echo "identidade=$(bash scripts/publish-image.sh fingerprint toledotech-site:homolog)" >> "$GITHUB_OUTPUT"
+          docker save --output "$RUNNER_TEMP/imagem-homolog.tar" toledotech-site:homolog
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ inputs.publicar }}
+        with:
+          name: imagem-homolog
+          path: ${{ runner.temp }}/imagem-homolog.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  publicar:
+    name: Enviar em quarentena, conferir e promover
+    needs: construir
+    if: ${{ inputs.publicar }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Escrita em pacotes só aqui, e este job NÃO constrói nada: só carrega a imagem já testada e a envia.
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Conferir o ref
+        env:
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          REVISADO: ${{ inputs.commit_revisado }}
+        run: |
+          case "$REF" in
+            refs/heads/main | refs/heads/feat/site-004-mvp) ;;
+            *) echo "Ref não autorizado para publicar: $REF" >&2; exit 1 ;;
+          esac
+          if [[ ! "$REVISADO" =~ ^[0-9a-f]{40}$ ]] || [ "$REVISADO" != "$SHA" ]; then
+            echo "O commit informado não é o commit desta execução ($SHA)." >&2
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: imagem-homolog
+          path: ${{ runner.temp }}
+      - name: Carregar a imagem testada
+        run: docker load --input "$RUNNER_TEMP/imagem-homolog.tar"
+      - name: Entrar no GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_USER: ${{ github.actor }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io --username "$GH_USER" --password-stdin
+      - name: Enviar em quarentena, conferir pelo digest e promover
+        id: publicar
+        # shell: bash liga o pipefail; sem ele o "tee" esconderia a falha do script.
+        shell: bash
+        env:
+          IDENTIDADE: ${{ needs.construir.outputs.identidade }}
+          COMMIT: ${{ needs.construir.outputs.commit }}
+          SITE_URL_ESPERADA: ${{ env.SITE_URL }}
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          bash scripts/publish-image.sh publish toledotech-site:homolog "$repo" "quarentena-$COMMIT" "homolog-$COMMIT" "$IDENTIDADE" 3997 2>&1 | tee "$RUNNER_TEMP/publicacao.log"
+      - name: Resultado
+        if: always() && steps.publicar.conclusion != 'skipped'
+        env:
+          RESULTADO: ${{ steps.publicar.outcome }}
+          REPO: ${{ steps.publicar.outputs.repo }}
+          COMMIT: ${{ needs.construir.outputs.commit }}
+        run: |
+          log="$RUNNER_TEMP/publicacao.log"
+          digest="$(grep -E '^QUARENTENA_DIGEST=' "$log" 2>/dev/null | tail -1 | cut -d= -f2 || true)"
+          estado="$(grep -E '^ESTADO=' "$log" 2>/dev/null | tail -1 | cut -d= -f2 || true)"
+          {
+            if [ "$RESULTADO" = "success" ] && [ "$estado" = "APROVADA" ]; then
+              echo "### Imagem de homologação APROVADA"
+              echo "- Commit: \`$COMMIT\`"
+              echo "- Imagem: \`$REPO@$digest\` (implantar pelo digest, não pela tag)"
+              echo "- Tag final: \`homolog-$COMMIT\`"
+              echo "- Conferido: tags livres antes do envio (sem garantia de imutabilidade); identidade (camadas e configuração) e plataforma linux/amd64 na imagem baixada pelo digest; teste de fumaça nessa imagem, incluindo canonical e sitemap de homologação"
+              echo "- Sem atestado de procedência nem SBOM neste fluxo"
+            else
+              echo "### Imagem de homologação REPROVADA ou estado incerto. NÃO IMPLANTAR."
+              echo "- Commit: \`$COMMIT\`"
+              case "$estado" in
+                NAO_ENVIADO) echo "- O script falhou antes de iniciar qualquer envio (nenhum push iniciado por ele)." ;;
+                INCERTO) echo "- Um envio foi iniciado e não foi confirmado: a imagem PODE estar no registro. Consultar o registro." ;;
+                QUARENTENA) echo "- Já enviada em quarentena: \`$REPO@$digest\` (tag \`quarentena-$COMMIT\`). Não aprovada." ;;
+                TAG_FINAL_POSSIVEL) echo "- O envio da tag final foi iniciado e não confirmado: \`homolog-$COMMIT\` PODE existir sem aprovação, mesmo que apareça no registro. Digest em quarentena: \`${digest:-desconhecido}\`." ;;
+                *) echo "- ESTADO INDETERMINADO: o script não registrou seu estado (processo interrompido, tempo esgotado ou falha antes do script). A imagem PODE estar no registro. Consultar o registro." ;;
+              esac
+              echo "- Nada foi apagado automaticamente; manter ou remover é decisão de uma pessoa."
+              echo "- A existência da imagem ou de uma tag no registro não prova que ela seja apta: só vale o resultado APROVADA."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Sair do GHCR
+        if: always()
+        run: docker logout ghcr.io || true

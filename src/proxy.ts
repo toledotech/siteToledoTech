@@ -1,19 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { defaultLocale, isLocale } from "@/i18n/config";
+import { resolveRoute } from "@/lib/routing";
 
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-  const firstPathSegment = pathname.split("/")[1];
+  const decision = resolveRoute(request.nextUrl.pathname);
+  const url = request.nextUrl.clone();
+  url.pathname = decision.pathname;
 
-  if (isLocale(firstPathSegment)) {
-    return NextResponse.next();
+  if (decision.type === "rewrite") {
+    return NextResponse.rewrite(url);
   }
 
-  const url = request.nextUrl.clone();
-  url.pathname = `/${defaultLocale}${pathname}`;
-
-  return NextResponse.redirect(url);
+  return NextResponse.redirect(url, decision.permanent ? 308 : 307);
 }
 
 export const config = {

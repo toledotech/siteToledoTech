@@ -5,43 +5,29 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-inter);
-  --font-display: var(--font-sora);
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-surface: var(--surface);
-  --color-surface-subtle: var(--surface-subtle);
-  --color-surface-inverse: var(--surface-inverse);
-  --color-surface-inverse-elevated: var(--surface-inverse-elevated);
   --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-action-primary: var(--action-primary);
-  --color-action-primary-hover: var(--action-primary-hover);
-  --color-action-secondary: var(--action-secondary);
-  --color-action-secondary-hover: var(--action-secondary-hover);
-  --color-on-action-primary: var(--on-action-primary);
-  --color-on-inverse: var(--on-inverse);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-ring: var(--ring);
+  --color-accent: var(--accent);
   --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
+  --color-action-primary: var(--action-primary);
+  --color-action-primary-hover: var(--action-primary-hover);
+  --color-on-action-primary: var(--brand-white);
+  --color-night: var(--brand-night);
+  --color-navy: var(--brand-navy);
+  --color-cyan: var(--brand-cyan);
 
-  --shadow-card: var(--shadow-card);
-  --shadow-card-hover: var(--shadow-card-hover);
-  --shadow-focus: var(--shadow-focus);
+  --shadow-card: 0 1px 2px rgb(7 21 48 / 0.08), 0 10px 28px rgb(7 21 48 / 0.1);
+  --shadow-card-hover: 0 2px 4px rgb(7 21 48 / 0.1), 0 20px 44px rgb(7 21 48 / 0.18);
+
+  --shadow-glow: 0 0 0 1px rgb(34 199 232 / 0.25), 0 18px 60px rgb(34 199 232 / 0.18);
 
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
@@ -51,120 +37,399 @@
 }
 
 :root {
-  /* Primitivos de marca: não usar diretamente em componentes. */
-  --brand-navy: #101f38;
-  --brand-tech-blue: #1769d2;
-  --brand-cyan: #21c5e8;
+  /* Primitivos amostrados dos arquivos oficiais (SITE-003). Não usar direto em componentes. */
+  --brand-night: #071530;
+  --brand-navy: #0c1f43;
+  --brand-blue: #1d5bd8;
+  --brand-blue-light: #3c82f5;
+  --brand-cyan: #22c7e8;
   --brand-white: #ffffff;
-  --brand-light: #f3f6fa;
-  --brand-deep-blue: #182b45;
+  --brand-mist: #f2f5fb;
 
-  /* Tokens semânticos. */
-  --background: var(--brand-light);
-  --foreground: var(--brand-navy);
-  --surface: var(--brand-white);
-  --surface-subtle: #e8eef6;
-  --surface-inverse: var(--brand-navy);
-  --surface-inverse-elevated: var(--brand-deep-blue);
-  --card: var(--brand-white);
-  --card-foreground: var(--brand-navy);
-  --popover: var(--brand-white);
-  --popover-foreground: var(--brand-navy);
-  --primary: var(--brand-tech-blue);
-  --primary-foreground: var(--brand-white);
-  --secondary: #dce7f5;
-  --secondary-foreground: var(--brand-navy);
-  --muted: var(--surface-subtle);
-  --muted-foreground: #4f6178;
-  --accent: #d9f7fc;
-  --accent-foreground: #0e6075;
-  --action-primary: var(--brand-tech-blue);
-  --action-primary-hover: #0f55af;
-  --action-secondary: var(--brand-cyan);
-  --action-secondary-hover: #0da9ca;
-  --on-action-primary: var(--brand-white);
-  --on-inverse: var(--brand-white);
-  --border: #d5dfeb;
-  --border-strong: #aabbd0;
-  --ring: var(--brand-cyan);
-  --destructive: #bd2837;
-  --destructive-foreground: var(--brand-white);
-  --shadow-card: 0 1px 2px rgb(16 31 56 / 0.06), 0 8px 24px rgb(16 31 56 / 0.08);
-  --shadow-card-hover: 0 2px 4px rgb(16 31 56 / 0.08), 0 18px 40px rgb(16 31 56 / 0.14);
-  --shadow-focus: 0 0 0 3px rgb(33 197 232 / 0.35);
+  --action-primary: var(--brand-blue);
+  --action-primary-hover: #1749ae;
+  --destructive: #b3202f;
 }
 
 @layer base {
   * {
-    @apply border-border outline-none;
+    @apply border-border;
   }
 
   html {
-    @apply bg-background font-sans antialiased;
+    @apply bg-night font-sans antialiased;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
   }
 
   body {
-    @apply min-h-screen bg-background text-foreground;
+    @apply min-h-screen;
     text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   ::selection {
     background: var(--brand-cyan);
-    color: var(--brand-navy);
+    color: var(--brand-night);
   }
 
+  /* outline em vez de box-shadow: não é sobrescrito por sombras e vale em cores forçadas. */
   :focus-visible {
-    box-shadow: var(--shadow-focus);
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* Cada superfície declara as próprias cores; o texto nunca depende de herança. */
+  .surface-light,
+  .surface-white {
+    --foreground: var(--brand-navy);
+    --card: var(--brand-white);
+    --muted: #e6ecf7;
+    --muted-foreground: #475772;
+    --border: #d5ddec;
+    --border-strong: #7c8db0;
+    --ring: var(--brand-blue);
+    --accent: var(--brand-blue);
+    --destructive: #b3202f;
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  .surface-light {
+    --background: var(--brand-mist);
+  }
+
+  .surface-white {
+    --background: var(--brand-white);
+  }
+
+  .surface-dark,
+  .surface-navy,
+  .surface-blue {
+    --foreground: var(--brand-white);
+    --card: #12294f;
+    --muted: #17305a;
+    --muted-foreground: #c3d0e8;
+    --border: #263f6b;
+    --border-strong: #6d86b5;
+    --ring: var(--brand-cyan);
+    --accent: var(--brand-cyan);
+    --destructive: #ff9aa2;
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  .surface-dark {
+    --background: var(--brand-night);
+  }
+
+  .surface-navy {
+    --background: var(--brand-navy);
+  }
+
+  .surface-blue {
+    --background: var(--brand-blue);
+    --muted-foreground: #ffffff;
+    --border: #5b89e6;
   }
 }
 
 @layer utilities {
-  .text-display {
-    font-family: var(--font-sora), var(--font-inter), sans-serif;
-  }
-
   .container-page {
     width: min(100% - 2rem, 75rem);
     margin-inline: auto;
   }
 
   .section-space {
-    padding-block: clamp(4rem, 8vw, 7.5rem);
-  }
-
-  .grid-cards {
-    display: grid;
-    grid-template-columns: repeat(1, minmax(0, 1fr));
-    gap: 1.5rem;
-  }
-
-  @media (width >= 48rem) {
-    .grid-cards {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (width >= 64rem) {
-    .grid-cards {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+    padding-block: clamp(4rem, 8vw, 7rem);
   }
 
   .tech-grid {
     background-image:
-      linear-gradient(rgb(33 197 232 / 0.1) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(33 197 232 / 0.1) 1px, transparent 1px);
+      linear-gradient(rgb(34 199 232 / 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(34 199 232 / 0.08) 1px, transparent 1px);
     background-size: 2.5rem 2.5rem;
   }
 }
 
+/* Hero: luz discreta e um chão em perspectiva para dar profundidade. */
+.hero-backdrop {
+  background-image:
+    radial-gradient(60rem 30rem at 50% 45%, rgb(29 91 216 / 0.28), transparent 70%),
+    radial-gradient(40rem 22rem at 85% 0%, rgb(34 199 232 / 0.12), transparent 70%);
+}
+
+.hero-floor {
+  background-image:
+    linear-gradient(rgb(34 199 232 / 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(34 199 232 / 0.22) 1px, transparent 1px);
+  background-size: 4rem 4rem;
+  mask-image: linear-gradient(transparent, black);
+  transform: perspective(30rem) rotateX(58deg) scale(1.6);
+  transform-origin: bottom;
+}
+
+/* Seções sobem como folhas sobre a anterior. */
+.sheet {
+  position: relative;
+  margin-top: -2rem;
+  border-radius: 2rem 2rem 0 0;
+}
+
+/* Capturas em perspectiva; endireitam com ponteiro ou foco. */
+@media (min-width: 64rem) {
+  .stage-3d img {
+    transform: perspective(90rem) rotateY(7deg);
+    transition: transform 500ms ease-out;
+  }
+
+  .stage-3d-mirrored img {
+    transform: perspective(90rem) rotateY(-7deg);
+  }
+
+  li:hover > .stage-3d img,
+  li:focus-within > .stage-3d img {
+    transform: perspective(90rem) rotateY(0deg);
+  }
+}
+
+/* Gráficos das ofertas: movimento só em resposta à pessoa. */
+.art-run {
+  stroke-dasharray: 8 20;
+  animation: core-flow 4s linear infinite;
+  animation-play-state: paused;
+}
+
+.art-scan {
+  animation: art-scan 6s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+
+.art-card:is(:hover, :focus-visible, :focus-within, :active) :is(.art-run, .art-scan) {
+  animation-play-state: running;
+}
+
+.art-layer {
+  transition: transform 300ms ease-out;
+}
+
+.art-card:is(:hover, :focus-visible, :active) .art-layer:nth-child(2) {
+  transform: translateY(-8px);
+}
+
+.art-card:is(:hover, :focus-visible, :active) .art-layer:nth-child(3) {
+  transform: translateY(-16px);
+}
+
+.core-spark {
+  stroke-dasharray: 0.1 340;
+  animation: core-spark 7s linear infinite;
+}
+
+.core-orbit-reverse {
+  transform-origin: 720px 220px;
+  animation: core-orbit 46s linear infinite reverse;
+}
+
+/* Desafios: fila antes do gargalo e reação dos cartões a ponteiro ou toque. */
+.queue-dot {
+  animation: queue 2.4s ease-in-out infinite;
+}
+
+.trickle {
+  stroke-dasharray: 4 80;
+  animation: core-flow 9s linear infinite;
+}
+
+.ch-spin,
+.ch-left,
+.ch-right,
+.ch-bubble,
+.ch-bar {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition:
+    transform 300ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.ch-spin {
+  transform-origin: center;
+}
+
+@media (hover: hover) {
+  .challenge-card:hover .ch-spin {
+    transform: rotate(180deg);
+  }
+
+  .challenge-card:hover .ch-left {
+    transform: translateX(-6px);
+  }
+
+  .challenge-card:hover .ch-right {
+    transform: translateX(6px);
+  }
+
+  .challenge-card:hover .ch-bubble {
+    transform: translateY(-5px);
+  }
+
+  .challenge-card:hover .ch-bar {
+    transform: scaleY(1.12);
+  }
+}
+
+.challenge-card:active .ch-spin {
+  transform: rotate(180deg);
+}
+
+.challenge-card:active .ch-bar {
+  transform: scaleY(1.12);
+}
+
+/* Capturas ampliadas: a página atrás não rola. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+.lightbox[open] {
+  animation: lightbox-in 200ms ease-out;
+}
+
+@keyframes lightbox-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.manifesto-mark {
+  background: linear-gradient(transparent 68%, rgb(34 199 232 / 0.35) 68%);
+  box-decoration-break: clone;
+}
+
+/* Movimento contínuo: tempos aprovados na SITE-003. O conteúdo não depende dele. */
+.core-flow {
+  stroke-dasharray: 6 22;
+  animation: core-flow 5s linear infinite;
+}
+
+.core-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: core-pulse 3s ease-in-out infinite;
+}
+
+.core-float {
+  animation: core-float 6s ease-in-out infinite;
+}
+
+.core-orbit {
+  transform-origin: 720px 220px;
+  animation: core-orbit 30s linear infinite;
+}
+
+.hero-enter {
+  animation: hero-enter 550ms ease-out both;
+}
+
+@keyframes core-flow {
+  to {
+    stroke-dashoffset: -168;
+  }
+}
+
+@keyframes core-pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes core-float {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes core-orbit {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes core-spark {
+  to {
+    stroke-dashoffset: -340.1;
+  }
+}
+
+@keyframes art-scan {
+  to {
+    transform: translateX(506px);
+  }
+}
+
+@keyframes queue {
+  50% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes hero-enter {
+  from {
+    transform: translateY(14px);
+  }
+}
+
+html[data-motion="paused"] [data-continuous] *,
+[data-continuous][data-offscreen] * {
+  animation-play-state: paused;
+}
+
+/* Revelação por seção (400–600 ms, SITE-003). */
+[data-reveal="hidden"] {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+[data-reveal="shown"] {
+  transition:
+    opacity 500ms ease-out,
+    transform 500ms ease-out;
+}
+
+/* Quem chega pelo teclado não espera a animação para ver o foco. */
+[data-reveal]:has(:focus-visible) {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+@media print, (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
-    scroll-behavior: auto !important;
+    animation: none !important;
     transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
   }
 }
