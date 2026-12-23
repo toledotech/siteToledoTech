@@ -12,11 +12,19 @@
 # o arquivo de configuração byte a byte. Quando o Docker usa o armazenamento clássico, o ID da imagem (digest da configuração)
 # também é comparado; com o armazenamento containerd o ID é outra coisa e só é mostrado.
 #
-# Estados no registro (nada é apagado automaticamente em nenhum caso):
-#   tag-quarentena  → a imagem foi enviada, mas ainda NÃO foi aprovada. Fica assim se qualquer conferência falhar.
-#   tag-final       → só é criada depois de TODAS as conferências passarem, apontando para o mesmo digest.
-# A existência da imagem no registro, ou do digest, não significa que ela esteja apta: vale o resultado desta execução
-# (resumo do workflow) e o registro da missão. Uma imagem reprovada é tratada por pessoa, não por script.
+# Estados (nada é apagado automaticamente em nenhum caso). O script imprime SEMPRE uma linha "ESTADO=..." ao terminar:
+#   APROVADA            → todas as conferências passaram; tag final criada apontando para o digest conferido.
+#   NAO_ENVIADO         → falhou ANTES de qualquer envio; este script não iniciou nenhum push.
+#   INCERTO             → um push da tag de quarentena foi iniciado e o resultado não pôde ser confirmado: a imagem PODE estar no
+#                         registro. Consultar o registro antes de qualquer decisão; não implantar.
+#   QUARENTENA          → a imagem foi enviada (digest conhecido) mas NÃO foi aprovada. Não implantar.
+#   TAG_FINAL_POSSIVEL  → falhou depois de iniciar o push da tag final: a tag final PODE existir sem aprovação. Não implantar,
+#                         mesmo que a tag final exista; só vale o resultado APROVADA desta execução.
+# Se o processo for morto (tempo esgotado, cancelamento forçado), nenhuma linha ESTADO é impressa: tratar como INCERTO.
+# Antes de enviar, o script confere se as duas tags já existem no registro e recusa se existirem ou se a consulta for inconclusiva.
+# Isso evita sobrescrita acidental, mas NÃO garante imutabilidade: uma tag pode ser criada entre a consulta e o push (a concorrência
+# do workflow só serializa execuções do próprio workflow) e o registro não foi configurado para impedir sobrescrita de tags.
+# A existência da imagem ou do digest no registro não significa que ela esteja apta. Uma imagem reprovada é tratada por pessoa.
 # O login no registro é feito antes, pelo workflow. Este script não cria tokens nem mexe em visibilidade de pacotes.
 set -euo pipefail
 
@@ -26,23 +34,59 @@ identity() {
 }
 
 # "classico" quando o ID da imagem é o digest da configuração; "containerd" quando é o do manifesto.
-store_kind() { if docker info --format '{{json .DriverStatus}}' | grep -q 'io.containerd.snapshotter'; then echo containerd; else echo classico; fi; }
+# Falha de forma explícita se o Docker não responder, em vez de concluir "clássico" por engano.
+store_kind() {
+  local info
+  info="$(docker info --format '{{json .DriverStatus}}')" || { echo "FALHA: não foi possível consultar o Docker (docker info)" >&2; return 1; }
+  if [[ "$info" == *io.containerd.snapshotter* ]]; then echo containerd; else echo classico; fi
+}
 image_id() { docker image inspect --format '{{.Id}}' "$1"; }
 
+# Consulta o registro: 0 = a tag existe; 1 = não existe (resposta explícita de "não encontrada"); 2 = inconclusivo (rede, permissão,
+# resposta inesperada). Só 1 libera o envio.
+tag_exists() {
+  local out
+  if out="$(docker manifest inspect "$1" 2>&1)"; then return 0; fi
+  if grep -qiE 'no such manifest|manifest unknown|name unknown|not found' <<<"$out"; then return 1; fi
+  echo "consulta ao registro inconclusiva para $1: ${out:0:300}" >&2
+  return 2
+}
+
 DIGEST=""
+PUSH_STARTED=0
+FINAL_STARTED=0
+FINISHED=0
 on_exit() {
   local code=$?
-  if [ "$code" -ne 0 ] && [ -n "$DIGEST" ]; then
-    {
+  [ "$FINISHED" -eq 1 ] && return 0
+  [ "$code" -ne 0 ] || code=1
+  {
+    if [ "$FINAL_STARTED" -eq 1 ]; then
+      echo "REPROVADA: o envio da tag final foi iniciado e não foi confirmado: a tag final PODE existir sem aprovação."
+      [ -n "$DIGEST" ] && echo "QUARENTENA_DIGEST=$DIGEST"
+      echo "NÃO IMPLANTAR, nem pela tag final nem pelo digest. Consultar o registro; a decisão é de uma pessoa."
+      echo "ESTADO=TAG_FINAL_POSSIVEL"
+    elif [ -n "$DIGEST" ]; then
       echo "REPROVADA: a imagem já foi enviada ao registro e permanece como quarentena (nada foi apagado)."
       echo "QUARENTENA_DIGEST=$DIGEST"
       echo "Não implantar este digest. A decisão sobre mantê-lo ou removê-lo é de uma pessoa."
-    } >&2
-  fi
+      echo "ESTADO=QUARENTENA"
+    elif [ "$PUSH_STARTED" -eq 1 ]; then
+      echo "REPROVADA, ESTADO INCERTO: o envio da quarentena foi iniciado e não foi confirmado; a imagem PODE estar no registro."
+      echo "Consultar o registro antes de qualquer decisão. NÃO IMPLANTAR."
+      echo "ESTADO=INCERTO"
+    else
+      echo "REPROVADA antes de qualquer envio: este script não iniciou nenhum push."
+      echo "ESTADO=NAO_ENVIADO"
+    fi
+  } >&2
+  return "$code"
 }
 
 publish() {
   local local_image="${1:?imagem local}" repo="${2:?repositório}" qtag="${3:?tag de quarentena}" ftag="${4:?tag final}" expected="${5:?identidade esperada}" port="${6:-3997}"
+  trap on_exit EXIT
+  trap 'exit 143' TERM INT
   [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || { echo "identidade esperada inválida" >&2; exit 2; }
   local t
   for t in "$qtag" "$ftag"; do
@@ -57,13 +101,24 @@ publish() {
   id_before="$(image_id "$local_image")"
   echo "armazenamento de imagens: $kind; ID local: $id_before"
 
-  trap on_exit EXIT
+  # Colisão de tags: recusa se alguma das duas já existir ou se a consulta não for conclusiva. Não é garantia de imutabilidade.
+  local rc
+  for t in "$qtag" "$ftag"; do
+    rc=0; tag_exists "$repo:$t" || rc=$?
+    case "$rc" in
+      0) echo "FALHA: a tag $t já existe no registro; não será sobrescrita. Uma pessoa decide o que fazer com ela." >&2; exit 1 ;;
+      1) echo "tag $t: não existe no registro" ;;
+      *) echo "FALHA: não foi possível confirmar que a tag $t está livre; nada foi enviado." >&2; exit 1 ;;
+    esac
+  done
+
   docker tag "$local_image" "$repo:$qtag"
   local out digests
-  out="$(docker push "$repo:$qtag" 2>&1)" || { echo "$out" >&2; echo "FALHA: o push não foi concluído" >&2; exit 1; }
+  PUSH_STARTED=1
+  out="$(docker push "$repo:$qtag" 2>&1)" || { echo "$out" >&2; echo "FALHA: o push não foi concluído; o estado no registro é incerto" >&2; exit 1; }
   echo "$out"
   digests="$(grep -oE 'digest: sha256:[0-9a-f]{64}' <<<"$out" | sort -u || true)"
-  [ -n "$digests" ] && [ "$(wc -l <<<"$digests")" -eq 1 ] || { echo "FALHA: não foi possível identificar um único digest na saída do push" >&2; exit 1; }
+  [ -n "$digests" ] && [ "$(wc -l <<<"$digests")" -eq 1 ] || { echo "FALHA: não foi possível identificar um único digest na saída do push; o estado no registro é incerto" >&2; exit 1; }
   DIGEST="${digests#digest: }"
   echo "QUARENTENA_DIGEST=$DIGEST"
 
@@ -83,18 +138,21 @@ publish() {
   arch="$(docker image inspect --format '{{.Architecture}}' "$repo@$DIGEST")"
   [ "$os/$arch" = "linux/amd64" ] || { echo "FALHA: plataforma $os/$arch (esperada linux/amd64)" >&2; exit 1; }
 
-  bash "$(dirname "$0")/smoke-container.sh" "$repo@$DIGEST" "$port" homologacao
+  bash "$(dirname "$0")/smoke-container.sh" "$repo@$DIGEST" "$port" homologacao "${SITE_URL_ESPERADA:-}"
 
   # Tudo conferido: só agora a tag final passa a apontar para o mesmo digest.
   docker tag "$repo@$DIGEST" "$repo:$ftag"
-  out="$(docker push "$repo:$ftag" 2>&1)" || { echo "$out" >&2; echo "FALHA: não foi possível criar a tag final" >&2; exit 1; }
+  FINAL_STARTED=1
+  out="$(docker push "$repo:$ftag" 2>&1)" || { echo "$out" >&2; echo "FALHA: o envio da tag final não foi confirmado; ela PODE existir" >&2; exit 1; }
   echo "$out"
-  [[ "$out" == *"digest: $DIGEST"* ]] || { echo "FALHA: a tag final não aponta para o digest conferido" >&2; exit 1; }
+  [[ "$out" == *"digest: $DIGEST"* ]] || { echo "FALHA: a tag final não aponta para o digest conferido; ela existe no registro sem aprovação" >&2; exit 1; }
 
+  FINISHED=1
   echo "APROVADA=1"
   echo "DIGEST=$DIGEST"
   echo "IDENTIDADE=$after"
   echo "PLATAFORMA=$os/$arch"
+  echo "ESTADO=APROVADA"
   trap - EXIT
 }
 

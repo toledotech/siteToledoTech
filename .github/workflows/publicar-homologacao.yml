@@ -84,7 +84,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_SITE_URL=${{ env.SITE_URL }}
       - name: Teste de fumaça da imagem construída
-        run: bash scripts/smoke-container.sh toledotech-site:homolog 3999 homologacao
+        run: bash scripts/smoke-container.sh toledotech-site:homolog 3999 homologacao "$SITE_URL"
       - name: Registrar a identidade da imagem e guardar o arquivo
         id: imagem
         run: |
@@ -144,6 +144,7 @@ jobs:
         env:
           IDENTIDADE: ${{ needs.construir.outputs.identidade }}
           COMMIT: ${{ needs.construir.outputs.commit }}
+          SITE_URL_ESPERADA: ${{ env.SITE_URL }}
         run: |
           repo="ghcr.io/${GITHUB_REPOSITORY,,}"
           echo "repo=$repo" >> "$GITHUB_OUTPUT"
@@ -155,25 +156,29 @@ jobs:
           REPO: ${{ steps.publicar.outputs.repo }}
           COMMIT: ${{ needs.construir.outputs.commit }}
         run: |
-          digest="$(grep -E '^QUARENTENA_DIGEST=' "$RUNNER_TEMP/publicacao.log" 2>/dev/null | tail -1 | cut -d= -f2 || true)"
+          log="$RUNNER_TEMP/publicacao.log"
+          digest="$(grep -E '^QUARENTENA_DIGEST=' "$log" 2>/dev/null | tail -1 | cut -d= -f2 || true)"
+          estado="$(grep -E '^ESTADO=' "$log" 2>/dev/null | tail -1 | cut -d= -f2 || true)"
           {
-            if [ "$RESULTADO" = "success" ]; then
+            if [ "$RESULTADO" = "success" ] && [ "$estado" = "APROVADA" ]; then
               echo "### Imagem de homologação APROVADA"
               echo "- Commit: \`$COMMIT\`"
               echo "- Imagem: \`$REPO@$digest\` (implantar pelo digest, não pela tag)"
               echo "- Tag final: \`homolog-$COMMIT\`"
-              echo "- Conferido: identidade (camadas e configuração) e plataforma linux/amd64 na imagem baixada pelo digest; teste de fumaça nessa imagem"
+              echo "- Conferido: tags livres antes do envio (sem garantia de imutabilidade); identidade (camadas e configuração) e plataforma linux/amd64 na imagem baixada pelo digest; teste de fumaça nessa imagem, incluindo canonical e sitemap de homologação"
               echo "- Sem atestado de procedência nem SBOM neste fluxo"
             else
-              echo "### Imagem de homologação REPROVADA ou incompleta"
+              echo "### Imagem de homologação REPROVADA ou estado incerto. NÃO IMPLANTAR."
               echo "- Commit: \`$COMMIT\`"
-              if [ -n "$digest" ]; then
-                echo "- Já enviada ao registro em quarentena: \`$REPO@$digest\` (tag \`quarentena-$COMMIT\`). **Não implantar.**"
-                echo "- Nada foi apagado automaticamente; manter ou remover é decisão de uma pessoa."
-              else
-                echo "- Nada chegou a ser enviado ao registro."
-              fi
-              echo "- A existência da imagem no registro não prova que ela seja apta: só vale o resultado APROVADA."
+              case "$estado" in
+                NAO_ENVIADO) echo "- O script falhou antes de iniciar qualquer envio (nenhum push iniciado por ele)." ;;
+                INCERTO) echo "- Um envio foi iniciado e não foi confirmado: a imagem PODE estar no registro. Consultar o registro." ;;
+                QUARENTENA) echo "- Já enviada em quarentena: \`$REPO@$digest\` (tag \`quarentena-$COMMIT\`). Não aprovada." ;;
+                TAG_FINAL_POSSIVEL) echo "- O envio da tag final foi iniciado e não confirmado: \`homolog-$COMMIT\` PODE existir sem aprovação, mesmo que apareça no registro. Digest em quarentena: \`${digest:-desconhecido}\`." ;;
+                *) echo "- ESTADO INDETERMINADO: o script não registrou seu estado (processo interrompido, tempo esgotado ou falha antes do script). A imagem PODE estar no registro. Consultar o registro." ;;
+              esac
+              echo "- Nada foi apagado automaticamente; manter ou remover é decisão de uma pessoa."
+              echo "- A existência da imagem ou de uma tag no registro não prova que ela seja apta: só vale o resultado APROVADA."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Sair do GHCR

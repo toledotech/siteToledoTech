@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
-# Teste de fumaça da imagem Docker do site. Uso: scripts/smoke-container.sh <imagem> [porta] [homologacao|producao]
+# Teste de fumaça da imagem Docker do site. Uso: scripts/smoke-container.sh <imagem> [porta] [homologacao|producao] [url-publica]
 # Sobe o container com restrições parecidas com as da produção (somente leitura, sem privilégios extras,
 # memória e CPU limitadas; o cache de imagens do Next fica em tmpfs), confere cabeçalhos, redirecionamentos, 404, imagens e usuário, e remove o container.
 # O terceiro argumento diz qual imagem está sendo testada e muda só a verificação de buscadores:
 #   homologacao (padrão): imagem sem NEXT_PUBLIC_SITE_INDEXABLE=true; o teste exige o bloqueio (noindex e Disallow: /).
 #   producao: imagem construída com NEXT_PUBLIC_SITE_INDEXABLE=true; o teste exige o oposto (sem noindex, robots libera e aponta o sitemap).
+# O quarto argumento (opcional) é a URL pública esperada, sem barra final (ex.: https://homolog.toledotech.com.br). Quando dado,
+# confere que o canonical da página inicial e TODAS as URLs do sitemap usam esse endereço e nenhum outro (as NEXT_PUBLIC_* entram no build).
 # As duas imagens são artefatos diferentes (as variáveis NEXT_PUBLIC_* entram no build) e precisam ser testadas separadamente.
 set -euo pipefail
 
 IMAGE="${1:?uso: $0 <imagem> [porta]}"
 PORT="${2:-3999}"
 MODE="${3:-homologacao}"
+URL_BASE="${4:-}"
+if [ -n "$URL_BASE" ] && [[ ! "$URL_BASE" =~ ^https://[a-z0-9.-]+$ ]]; then echo "url pública inválida: '$URL_BASE' (use https://dominio, sem barra final)" >&2; exit 2; fi
 case "$MODE" in homologacao | producao) ;; *) echo "modo inválido: '$MODE' (use homologacao ou producao)" >&2; exit 2 ;; esac
 NAME="toledotech-smoke-$$"
 BASE="http://127.0.0.1:${PORT}"
@@ -71,6 +75,17 @@ else
   if [[ "${ROBOTS,,}" == *disallow:* ]]; then fail "produção não pode ter Disallow no robots.txt"; else ok "robots.txt de produção sem Disallow"; fi
   contains "robots.txt de produção libera o site" "$ROBOTS" "Allow: /"
   contains "robots.txt de produção aponta o sitemap" "$ROBOTS" "Sitemap: https://"
+fi
+
+if [ -n "$URL_BASE" ]; then
+  SITEMAP="$(curl -s "$BASE/sitemap.xml" || true)"
+  CANONICAL="$(grep -oiE '<link[^>]*rel="canonical"[^>]*>' <<<"$HOME_HTML" | head -1 || true)"
+  CANON_HREF="$(grep -oE 'href="[^"]*"' <<<"$CANONICAL" | head -1 | sed 's/^href="//; s/"$//' || true)"
+  if [ "$CANON_HREF" = "$URL_BASE" ] || [ "$CANON_HREF" = "$URL_BASE/" ]; then ok "canonical da página inicial usa $URL_BASE"; else fail "canonical da página inicial (obtido: '$CANON_HREF', esperado: '$URL_BASE')"; fi
+  LOCS="$(grep -oE '<loc>[^<]*</loc>' <<<"$SITEMAP" || true)"
+  TOTAL="$(grep -c . <<<"$LOCS" || true)"
+  OWN="$(grep -c "^<loc>$URL_BASE/" <<<"$LOCS" || true)"
+  if [ "${TOTAL:-0}" -ge 1 ] && [ "$TOTAL" = "$OWN" ]; then ok "sitemap: todas as $TOTAL URLs usam $URL_BASE"; else fail "sitemap: $OWN de ${TOTAL:-0} URLs usam $URL_BASE"; fi
 fi
 
 for path in /solucoes /sobre /portfolio /contato /privacidade /portfolio/docvelium /portfolio/tgestchurch /portfolio/toledo-terraplanagem /sitemap.xml; do
