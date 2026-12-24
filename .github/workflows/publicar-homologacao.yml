@@ -7,10 +7,15 @@ name: Publicar imagem de homologação
 #
 # "publicar" começa desligado: sem ele, o fluxo só constrói e testa (não usa o registro e não recebe permissão de escrita).
 #
+# Todo o fluxo (construir e publicar) só roda a partir de refs/heads/main.
+#
+# PAUSA MANUAL: o job "publicar" declara o environment "homologacao". A pausa só existe se esse environment estiver configurado
+# no GitHub (revisor obrigatório e branches de implantação limitadas à main); se ele não existir, o GitHub o cria SEM proteção e
+# nada pausa. Com uma única conta, a aprovação é uma confirmação deliberada de quem executou, NÃO uma revisão independente.
+#
 # LIMITE DESTE ARQUIVO COMO CONTROLE: as conferências abaixo (ref permitido, commit informado) estão escritas no próprio
-# workflow. Quem consegue alterar este arquivo ou a branch permitida consegue alterar a regra. Elas evitam erro e acidente;
-# NÃO são um controle de segurança independente. O controle independente (ambiente do GitHub com aprovação obrigatória,
-# proteção das branches e tags) depende de configuração no GitHub e está só proposto, no registro da missão.
+# workflow. Quem consegue alterar este arquivo na main consegue alterar a regra. Elas evitam erro e acidente; NÃO são um
+# controle de segurança independente. Proteção de branches e de tags, e a configuração do environment, dependem do GitHub.
 on:
   workflow_dispatch:
     inputs:
@@ -53,13 +58,12 @@ jobs:
           PUBLICAR: ${{ inputs.publicar }}
           REVISADO: ${{ inputs.commit_revisado }}
         run: |
-          # A publicação só sai de refs autorizados e do commit que a pessoa informou ter revisado.
-          # Teste sem publicar pode rodar em qualquer branch.
+          # Nada roda fora da main (nem o teste sem publicar). A publicação exige também o commit que a pessoa informou ter revisado.
+          case "$REF" in
+            refs/heads/main) ;;
+            *) echo "Ref não autorizado: $REF (só refs/heads/main)" >&2; exit 1 ;;
+          esac
           if [ "$PUBLICAR" = "true" ]; then
-            case "$REF" in
-              refs/heads/main | refs/heads/feat/site-004-mvp) ;;
-              *) echo "Ref não autorizado para publicar: $REF" >&2; exit 1 ;;
-            esac
             if [[ ! "$REVISADO" =~ ^[0-9a-f]{40}$ ]] || [ "$REVISADO" != "$SHA" ]; then
               echo "O commit informado não é o commit desta execução ($SHA)." >&2
               exit 1
@@ -104,6 +108,8 @@ jobs:
     if: ${{ inputs.publicar }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Pausa manual antes de qualquer envio: depende da configuração do environment no GitHub (ver o topo do arquivo).
+    environment: homologacao
     # Escrita em pacotes só aqui, e este job NÃO constrói nada: só carrega a imagem já testada e a envia.
     permissions:
       contents: read
@@ -116,8 +122,8 @@ jobs:
           REVISADO: ${{ inputs.commit_revisado }}
         run: |
           case "$REF" in
-            refs/heads/main | refs/heads/feat/site-004-mvp) ;;
-            *) echo "Ref não autorizado para publicar: $REF" >&2; exit 1 ;;
+            refs/heads/main) ;;
+            *) echo "Ref não autorizado: $REF (só refs/heads/main)" >&2; exit 1 ;;
           esac
           if [[ ! "$REVISADO" =~ ^[0-9a-f]{40}$ ]] || [ "$REVISADO" != "$SHA" ]; then
             echo "O commit informado não é o commit desta execução ($SHA)." >&2
