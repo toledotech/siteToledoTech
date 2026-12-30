@@ -49,7 +49,11 @@ test("o escaneamento de produção é bloqueante e roda sobre o arquivo da image
 test("o escaneamento falha em CRITICAL/HIGH, inclusive sem correção, e usa ação e versão fixas", () => {
   assert.match(scanAction, /severity: CRITICAL,HIGH/);
   assert.match(scanAction, /ignore-unfixed: "false"/);
-  assert.match(scanAction, /exit-code: \$\{\{ inputs\.bloquear == 'true' && '1' \|\| '0' \}\}/);
+  // O veredito é do gate (lê o JSON); o código de saída do Trivy não decide e nenhum passo absorve erro.
+  assert.doesNotMatch(scanAction, /inputs\.bloquear == 'true' && '1'/);
+  assert.match(scanAction, /node "\$raiz\/scripts\/verificar-trivy\.mjs" "\$PASTA\/trivy-completo\.json" "\$id" "\$BLOQUEAR"/);
+  assert.match(scanAction, /set -euo pipefail/);
+  assert.doesNotMatch(scanAction, /\|\| true|continue-on-error|^\s*exit 0\b|\bexit 0$/m);
   assert.doesNotMatch(scanAction, /trivyignores|ignore-policy|skip-dirs|skip-files/);
   const uses = scanAction.match(/uses: [^\n]+/g) ?? [];
   assert.ok(uses.length >= 2);
@@ -58,9 +62,27 @@ test("o escaneamento falha em CRITICAL/HIGH, inclusive sem correção, e usa aç
   assert.doesNotMatch(scanAction, /version: latest/);
 });
 
-test("resultado ausente do scan não aprova: o resumo trata como reprovado e o relatório é guardado", () => {
-  assert.match(scanAction, /RESULTADO AUSENTE/);
-  assert.match(production, /name: relatorio-vulnerabilidades-producao/);
+test("o relatório bruto é sempre guardado, sem arquivo o passo falha, e o tar aprovado é guardado com hash", () => {
+  assert.match(production, /name: relatorio-vulnerabilidades-producao\n(?:.*\n){2}\s+if-no-files-found: error/);
+  assert.match(production, /name: imagem-producao-aprovada/);
+  assert.match(production, /sha256sum imagem-producao\.tar > imagem-producao\.tar\.sha256/);
+  // O guardar do tar vem depois do gate (só roda se o gate aprovou) e nunca há rebuild para publicar.
+  assert.ok(production.indexOf("imagem-producao-aprovada") > production.indexOf("escanear-imagem"));
+  assert.doesNotMatch(production, /if-no-files-found: warn/);
+  assert.doesNotMatch(ci, /if-no-files-found: warn/);
+});
+
+test("nenhum caminho desliga o bloqueio: produção passa true literal e o gate recusa qualquer outro valor", () => {
+  assert.equal((production.match(/bloquear: "[^"]*"/g) ?? []).length, 1);
+  assert.match(production, /bloquear: "true"/);
+  assert.match(scanAction, /BLOQUEAR: \$\{\{ inputs\.bloquear \}\}/);
+  assert.match(scanAction, /default: "true"/);
+});
+
+test("o comentário do fluxo não trata os avisos visuais como proteção de conteúdo", () => {
+  const raw = read(".github/workflows/publicar-producao.yml");
+  assert.match(raw, /avisos de homologação NÃO são controle de acesso/);
+  assert.doesNotMatch(raw, /quem protege o conteúdo/);
 });
 
 test("todas as ações dos workflows de imagem estão fixadas pelo SHA do commit", () => {

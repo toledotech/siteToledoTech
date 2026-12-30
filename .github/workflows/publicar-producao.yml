@@ -13,8 +13,11 @@ name: Construir imagem de produção (sem publicar)
 #   - URL canônica https://www.toledotech.com.br e NEXT_PUBLIC_SITE_INDEXABLE=true entram só nesta imagem (buscadores liberados).
 #   - NEXT_PUBLIC_SITE_HIDE_HOMOLOGATION_NOTICE NÃO é definido: os avisos de homologação continuam visíveis. Indexar não remove
 #     avisos; escondê-los é uma decisão explícita e separada (muda este arquivo e o argumento do teste de fumaça).
-#   - Sem Basic Auth, sem noindex: quem protege o conteúdo ainda não aprovado são os avisos e a decisão de publicar.
-#   - Escaneamento de vulnerabilidades obrigatório e bloqueante (CRITICAL/HIGH).
+#   - Sem Basic Auth, sem noindex. Os avisos de homologação NÃO são controle de acesso: só informam o visitante. O que impede
+#     a exposição do conteúdo ainda não aprovado é este fluxo não publicar nada e a decisão de publicar ser separada (SITE-008).
+#   - Escaneamento de vulnerabilidades obrigatório e bloqueante (CRITICAL/HIGH), com gate fail-closed (scripts/verificar-trivy.mjs).
+#   - O arquivo (tar) EXATO que foi escaneado e aprovado é guardado como artefato, com o sha256 e o ID da imagem. Uma futura
+#     publicação deve usar esse arquivo e conferir o hash antes de enviar; nunca reconstruir a imagem para publicar.
 #
 # Todo o fluxo só roda a partir de refs/heads/main.
 #
@@ -96,10 +99,24 @@ jobs:
             echo "- URL canônica embutida: \`$SITE_URL\`; buscadores liberados; avisos de homologação visíveis"
             echo "- Nenhum envio a registro, nenhum deploy. A publicação é decisão posterior (SITE-008) e exige o environment protegido."
           } >> "$GITHUB_STEP_SUMMARY"
+      # Relatório bruto: sempre preservado quando existir. Sem nenhum arquivo, o passo falha (não aprova nem esconde a falta).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: relatorio-vulnerabilidades-producao
           path: ${{ runner.temp }}/relatorio-producao
           retention-days: 30
-          if-no-files-found: warn
+          if-no-files-found: error
+      # Só chega aqui se o gate aprovou. Guarda o tar exato e o hash para a futura promoção (conferir antes de publicar).
+      - name: Registrar o hash do arquivo escaneado e aprovado
+        run: |
+          mkdir -p "$RUNNER_TEMP/imagem-aprovada"
+          mv "$RUNNER_TEMP/imagem-producao.tar" "$RUNNER_TEMP/imagem-aprovada/imagem-producao.tar"
+          (cd "$RUNNER_TEMP/imagem-aprovada" && sha256sum imagem-producao.tar > imagem-producao.tar.sha256)
+          cp "$RUNNER_TEMP/relatorio-producao/identidade.txt" "$RUNNER_TEMP/imagem-aprovada/identidade.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: imagem-producao-aprovada
+          path: ${{ runner.temp }}/imagem-aprovada
+          retention-days: 7
+          if-no-files-found: error

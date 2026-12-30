@@ -73,7 +73,7 @@ jobs:
           name: relatorio-vulnerabilidades-ci-prod
           path: ${{ runner.temp }}/relatorio-ci
           retention-days: 14
-          if-no-files-found: warn
+          if-no-files-found: error
       - name: Tamanho da imagem
         run: |
           {
