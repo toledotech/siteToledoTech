@@ -74,10 +74,10 @@ export const projects: Record<ProjectSlug, ProjectCopy> = {
     features: ["Apresentação da empresa", "Página de serviços", "Depoimentos", "Localização", "Contato e pedido de orçamento"],
     technologies: ["Construtor de sites com hospedagem gerenciada"],
     shots: [
-      { caption: "Página inicial", alt: "Página inicial do site da Toledo Terraplanagem, com chamada para pedir orçamento e foto de máquina carregando um caminhão" },
-      { caption: "Página de serviços", alt: "Página de serviços da Toledo Terraplanagem, com nivelamento, escavação, demolição e compactação de solos" },
+      { caption: "Página inicial", alt: "Página inicial do site da Toledo Terraplanagem, com o título da empresa, a chamada para pedir orçamento e o texto de apresentação" },
+      { caption: "Página de serviços", alt: "Página de serviços da Toledo Terraplanagem, com os textos de nivelamento, escavação, demolição e compactação de solos" },
     ],
-    shotsNote: "Capturas do site publicado. O conteúdo exibido é do próprio cliente.",
+    shotsNote: "Capturas do site publicado, com o conteúdo textual do próprio cliente. As fotografias foram omitidas das imagens.",
     ctaTitle: "Sua empresa precisa de um site como este?",
   },
 };
