@@ -1,9 +1,11 @@
 # Exceções de vulnerabilidades da imagem (SITE-007)
 
-Este diretório guarda a **proposta** de exceções individualizadas para os achados CRITICAL/HIGH do scan da imagem de produção
-(`trivy-excecoes.json`). **Nenhuma exceção está aprovada.** Enquanto isso, o fluxo de produção continua reprovando no scan (bloqueio
-total). Preparar o mecanismo não é aceitar risco residual, publicar nem promover imagem: isso depende de decisão posterior de
-Fábio e da revisão do ATLAS.
+Este diretório guarda as exceções individualizadas para os achados CRITICAL/HIGH do scan da imagem de produção
+(`trivy-excecoes.json`). Em **30/12/2026** Fábio aceitou expressamente **EXC-001 a EXC-012**, conforme o parecer individualizado do
+ATLAS, com validade **até 28/01/2027 (inclusive, UTC; 30 dias de calendário contando o dia do aceite)** ou até mudança de base,
+versão, arquitetura ou surgimento de correção, o que ocorrer primeiro. Sem renovação automática. O aceite é **condicionado às
+proteções obrigatórias de produção** (hardening efetivo antes de qualquer exposição pública, abaixo): o risco residual não é zero e
+a implementação operacional **não** foi verificada. O aceite não autoriza merge, publicação, deploy nem mudança de infraestrutura.
 
 ## Como o gate trata as exceções
 
@@ -17,8 +19,8 @@ Um achado CRITICAL/HIGH só deixa de bloquear se existir uma exceção **efetiva
 
 E a exceção só é efetiva se:
 
-- `aprovacao.situacao` for `aprovada`, com `aprovadoPor` igual a Fábio, `aprovadoEm` e `revisaoAtlasEm` preenchidos;
-- `expiraEm` não estiver vencida e distar **no máximo 30 dias** de `aprovadoEm`;
+- `aprovacao.situacao` for `aprovada`, com `aprovadoPor` igual a Fábio, `condicoes` do aceite, `aprovadoEm` e `revisaoAtlasEm` preenchidos, em dias reais do calendário e em ordem (proposta ≤ revisão do ATLAS ≤ aceite ≤ hoje);
+- `expiraEm` não estiver vencida e o intervalo, **contando o dia do aceite**, for de no máximo 30 dias (aceite em 30/12 vale até 28/01);
 - o achado **não tiver correção disponível** (se o Debian publicar versão corrigida, o achado volta a bloquear).
 
 O que **reprova** o gate (mesmo com bloqueio desligado): arquivo de exceções ausente, vazio, malformado ou duplicado; exceção sem
@@ -31,7 +33,7 @@ Outras validações do gate: JSON íntegro e entradas bem formadas (`Results`, `
 Trivy** (`trivy version --format json`: esquema 2 e atualizada até 3 dias antes do scan) e **cobertura do app Node** (resultado
 `node-pkg` com o `next` na versão do `package-lock.json`).
 
-## Lista proposta (12 achados, 8 CVEs; todos pendentes)
+## Lista aceita (12 achados, 8 CVEs; EXC-001 a EXC-012, aceitas em 30/12/2026)
 
 Base: `node:24-bookworm-slim@sha256:57701ab7…0202` (Debian 12.15, amd64). Nenhum dos 12 tem correção disponível no Debian 12. Em todos
 os casos, a imagem final roda como `uid 1000` (`node`), sem capacidades (`CapEff` e `CapBnd` zerados), com PID 1 igual ao `node`,
@@ -50,13 +52,14 @@ e o app não referencia `child_process` nem `iconv`.
 
 Os "riscos residuais" dependem dos requisitos de hardening abaixo (sem shell exposto, sem `docker exec` como root).
 
-## Como aprovar (decisão de Fábio, depois da revisão do ATLAS)
+## Como renovar ou mudar (nova decisão de Fábio, depois da revisão do ATLAS)
 
-1. Fábio decide, exceção por exceção, e o ATLAS revisa a lista exata.
-2. Em um commit próprio, trocar `aprovacao` da exceção para `aprovada`, com `aprovadoPor: "Fábio"`, `aprovadoEm`,
-   `revisaoAtlasEm` e `expiraEm` (até 30 dias depois de `aprovadoEm`), e ajustar o teste que hoje exige todas pendentes
-   (`tests/trivy-gate.test.ts`, trava deliberada).
-3. Renovar antes de vencer; trocar o digest da base invalida todas (o gate volta a bloquear).
+- Não há renovação automática. Antes de 28/01/2027, reconferir os advisories do Debian e o scan e, se Fábio decidir de novo, registrar
+  em commit próprio novas datas (aceite, revisão do ATLAS e validade), mantendo escopo, justificativas e evidências.
+- O teste `trava` em `tests/trivy-gate.test.ts` fixa as 12 entradas aceitas e as datas: qualquer outra mudança no arquivo
+  (nova exceção, outro pacote, outra data) o reprova e exige revisão explícita.
+- Trocar o digest da base, a versão do Debian ou surgir correção disponível invalida o que não bater: o gate volta a bloquear.
+- O registro de aprovação é controle processual versionado (revisão de PR), não autenticação independente.
 
 ## Requisitos de hardening operacional antes de expor a imagem de produção
 
@@ -85,3 +88,5 @@ por até 4 horas). Preferir nomes de arquivo versionados nas imagens ou invalida
 - O digest da base vem do `Dockerfile` (é o que o build usa); o relatório do Trivy não carrega o digest da base.
 - Um scanner que falha de verdade não foi testado: nesse caso o runner derruba o job antes do gate.
 - O fluxo de produção só roda na `main`; no PR, o scan de produção é informativo e o gate valida o relatório.
+- O gate não prova a configuração do runtime real: a verificação do hardening está em `security/verificacao-hardening.md`.
+- Na promoção, exigir build com a base fixada, sem override do `NODE_IMAGE`, na mesma execução do scan, com hash e identidade do tar aprovado.

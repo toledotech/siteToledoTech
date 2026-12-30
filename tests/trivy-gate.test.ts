@@ -66,7 +66,7 @@ function excecao(sobrescrever: Record<string, unknown> = {}, aprovacao: Record<s
     responsavel: "Fábio",
     criadoEm: "2026-12-29",
     validadeMaximaDias: 30,
-    aprovacao: { situacao: "aprovada", aprovadoPor: "Fábio", aprovadoEm: "2026-12-30", revisaoAtlasEm: "2026-12-30", expiraEm: "2027-01-15", ...aprovacao },
+    aprovacao: { situacao: "aprovada", aprovadoPor: "Fábio", aprovadoEm: "2026-12-30", revisaoAtlasEm: "2026-12-30", expiraEm: "2027-01-15", condicoes: "Aceite condicionado ao hardening efetivo antes da exposição pública.", ...aprovacao },
     ...sobrescrever,
   };
 }
@@ -195,11 +195,27 @@ test("exceções: arquivo malformado, sem evidência, sem responsável, com vali
   assert.equal(caso(arquivo(excecao({}, { aprovadoPor: "ATLAS" }))).ok, false, "aprovada por quem não é o responsável");
   assert.equal(caso(arquivo(excecao({}, { expiraEm: "2027-02-15" }))).ok, false, "mais de 30 dias");
   assert.equal(caso(arquivo(excecao({}, { revisaoAtlasEm: null }))).ok, false, "sem revisão do ATLAS");
+  assert.equal(caso(arquivo(excecao({}, { condicoes: undefined }))).ok, false, "sem condições do aceite");
   assert.equal(caso(arquivo(excecao({ validadeMaximaDias: 90 }))).ok, false);
   assert.equal(caso(arquivo(excecao({ cve: "xyz" }))).ok, false);
   assert.equal(caso(arquivo(excecao({ severidade: "MEDIUM" }))).ok, false);
   assert.equal(caso(arquivo(excecao(), excecao({ id: "EXC-002" }))).ok, false, "duplicada");
   assert.equal(caso(arquivo(excecao({}, { situacao: "talvez" }))).ok, false);
+});
+
+test("datas: calendário real, cronologia proposta -> revisão -> aceite e limite inclusivo de 30 dias", () => {
+  const ok = (ap: Record<string, unknown>, extra: Record<string, unknown> = {}) => (validarExcecoes(arquivo(excecao(extra, ap)), AGORA) as { erros: string[] }).erros;
+  assert.deepEqual(ok({ aprovadoEm: "2026-12-30", expiraEm: "2027-01-28" }), [], "30 dias contando o dia do aceite");
+  assert.notDeepEqual(ok({ aprovadoEm: "2026-12-30", expiraEm: "2027-01-29" }), [], "31 dias inclusivos");
+  assert.notDeepEqual(ok({ expiraEm: "2027-02-30" }), [], "dia inexistente");
+  assert.notDeepEqual(ok({ aprovadoEm: "2026-02-30" }), [], "aceite em dia inexistente");
+  assert.notDeepEqual(ok({ revisaoAtlasEm: "2026-13-01" }), [], "mês inexistente");
+  assert.notDeepEqual(ok({ revisaoAtlasEm: "30/12/2026" }), [], "formato inválido");
+  assert.notDeepEqual(ok({ revisaoAtlasEm: "2026-12-31", aprovadoEm: "2026-12-31" }), [], "revisão do ATLAS no futuro");
+  assert.notDeepEqual(ok({ aprovadoEm: "2026-12-29", revisaoAtlasEm: "2026-12-30" }), [], "aceite antes da revisão do ATLAS");
+  assert.notDeepEqual(ok({}, { criadoEm: "2026-12-31" }), [], "revisão antes da proposta");
+  assert.notDeepEqual(ok({ aprovadoEm: "2027-01-02", revisaoAtlasEm: "2026-12-30", expiraEm: "2027-01-20" }), [], "aceite no futuro");
+  assert.notDeepEqual(ok({ expiraEm: "2026-12-29" }), [], "validade anterior ao aceite / vencida");
 });
 
 test("exceção pendente nunca desbloqueia: o achado continua bloqueando e aparece como pendente", () => {
@@ -244,17 +260,78 @@ test("a exceção não vale para outra base (digest ou SO) nem para achado com c
   assert.equal(comCorrecao.achados[0]?.status, "bloqueia");
 });
 
-test("a lista proposta do repositório é válida, está toda PENDENTE e portanto não desbloqueia nada", () => {
-  const texto = readFileSync(new URL("../security/trivy-excecoes.json", import.meta.url), "utf8");
-  const v = validarExcecoes(texto, AGORA) as { erros: string[]; entradas: { aprovacao: { situacao: string }; baseImagem: string; pacote: string }[] };
+/** Aceite expresso de Fábio (30/12/2026) para exatamente estas 12 entradas; qualquer outra mudança no arquivo reprova este teste. */
+const ACEITAS = [
+  ["EXC-001", "CVE-2023-45853", "zlib1g", "1:1.2.13.dfsg-1+deb12u1", "CRITICAL", "amd64"],
+  ["EXC-002", "CVE-2026-146838", "libc6", "2.36-9+deb12u15", "HIGH", "amd64"],
+  ["EXC-003", "CVE-2026-146838", "libc-bin", "2.36-9+deb12u15", "HIGH", "amd64"],
+  ["EXC-004", "CVE-2025-69720", "libtinfo6", "6.4-4", "HIGH", "amd64"],
+  ["EXC-005", "CVE-2025-69720", "ncurses-base", "6.4-4", "HIGH", "all"],
+  ["EXC-006", "CVE-2025-69720", "ncurses-bin", "6.4-4", "HIGH", "amd64"],
+  ["EXC-007", "CVE-2026-91094", "dpkg", "1.21.23", "HIGH", "amd64"],
+  ["EXC-008", "CVE-2026-41992", "gzip", "1.12-1", "HIGH", "amd64"],
+  ["EXC-009", "CVE-2026-54369", "libacl1", "2.3.1-3", "HIGH", "amd64"],
+  ["EXC-010", "CVE-2026-16742", "libsystemd0", "252.39-1~deb12u2", "HIGH", "amd64"],
+  ["EXC-011", "CVE-2026-16742", "libudev1", "252.39-1~deb12u2", "HIGH", "amd64"],
+  ["EXC-012", "CVE-2026-9538", "perl-base", "5.36.0-7+deb12u4", "HIGH", "amd64"],
+] as const;
+const BASE_DOCKERFILE = "sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202";
+type EntradaArquivo = { id: string; cve: string; pacote: string; versao: string; severidade: string; arquitetura: string; baseImagem: string; baseSo: string; aprovacao: Record<string, unknown> };
+const textoRepo = () => readFileSync(new URL("../security/trivy-excecoes.json", import.meta.url), "utf8");
+const entradasRepo = () => (validarExcecoes(textoRepo(), AGORA) as { erros: string[]; entradas: EntradaArquivo[] });
+
+test("trava: o arquivo do repositório contém exatamente as 12 exceções aceitas por Fábio, com as datas do aceite", () => {
+  const v = entradasRepo();
   assert.deepEqual(v.erros, []);
-  assert.equal(v.entradas.length, 12);
-  // Esta verificação é uma trava deliberada: aprovar exceções exige alterar este teste junto, em revisão explícita (Fábio + ATLAS).
-  assert.ok(v.entradas.every((e) => e.aprovacao.situacao === "pendente"), "nenhuma exceção pode estar aprovada nesta etapa");
+  assert.deepEqual(v.entradas.map((e) => [e.id, e.cve, e.pacote, e.versao, e.severidade, e.arquitetura]), ACEITAS.map((a) => [...a]));
+  for (const e of v.entradas) {
+    assert.equal(e.baseImagem, BASE_DOCKERFILE);
+    assert.equal(e.baseSo, "debian 12.15");
+    assert.deepEqual(
+      { ...e.aprovacao, condicoes: typeof e.aprovacao.condicoes },
+      { situacao: "aprovada", aprovadoPor: "Fábio", aprovadoEm: "2026-12-30", revisaoAtlasEm: "2026-12-30", expiraEm: "2027-01-28", condicoes: "string" },
+      e.id,
+    );
+  }
   const dockerfile = readFileSync(new URL("../Dockerfile", import.meta.url), "utf8");
-  const base = /^ARG NODE_IMAGE=\S+@(sha256:[0-9a-f]{64})$/m.exec(dockerfile)?.[1];
-  assert.ok(v.entradas.every((e) => e.baseImagem === base), "toda exceção aponta para a base fixada no Dockerfile");
-  assert.equal(new Set(v.entradas.map((e) => e.pacote)).size, 12);
+  assert.equal(/^ARG NODE_IMAGE=\S+@(sha256:[0-9a-f]{64})$/m.exec(dockerfile)?.[1], BASE_DOCKERFILE, "base do Dockerfile igual à base aceita");
+});
+
+/** Relatório sintético com exatamente os 12 achados da lista aceita (mesmo formato do Trivy), para exercitar o arquivo REAL. */
+function relatorioDaLista(extra: Record<string, unknown>[] = [], editar?: (v: Record<string, unknown>) => void) {
+  const vulns = ACEITAS.map(([, cve, pacote, versao, sev, arq]) => {
+    const v: Record<string, unknown> = { VulnerabilityID: cve, PkgName: pacote, InstalledVersion: versao, Severity: sev, PkgIdentifier: { PURL: `pkg:deb/debian/${pacote}@${versao}?arch=${arq}&distro=debian-12.15` } };
+    return v;
+  });
+  if (editar) editar(vulns[0]!);
+  return relatorio({}, [...vulns, ...extra]);
+}
+const comListaReal = (rel: unknown, extra: Opcoes = {}) => avaliarObj(rel, ID, "true", completas({ excecoes: textoRepo(), baseDigest: BASE_DOCKERFILE, ...extra }));
+
+test("lista real aceita: cobre exatamente os 12 achados e o gate aprova (1 CRITICAL + 11 HIGH cobertos, 0 sem cobertura)", () => {
+  const r = comListaReal(relatorioDaLista());
+  assert.deepEqual(r.erros, []);
+  assert.equal(r.ok, true);
+  assert.equal(r.achados.length, 12);
+  assert.ok(r.achados.every((a) => a.status === "coberto"));
+});
+
+test("lista real aceita: nova CVE grave, correção disponível, base divergente e relatório inválido continuam bloqueando", () => {
+  const nova = { VulnerabilityID: "CVE-2026-99999", PkgName: "openssl", InstalledVersion: "3.0.0", Severity: "HIGH", PkgIdentifier: { PURL: "pkg:deb/debian/openssl@3.0.0?arch=amd64" } };
+  const r = comListaReal(relatorioDaLista([nova]));
+  assert.equal(r.ok, false, "nova CVE grave");
+  assert.equal(r.achados.filter((a) => a.status === "coberto").length, 12);
+  assert.equal(comListaReal(relatorioDaLista([], (v) => (v.FixedVersion = "1:1.2.13.dfsg-1+deb12u2"))).ok, false, "correção disponível");
+  assert.equal(comListaReal(relatorioDaLista(), { baseDigest: OUTRA_BASE }).ok, false, "base divergente");
+  assert.equal(comListaReal(relatorioDaLista([], (v) => (v.InstalledVersion = "1:1.2.14"))).ok, false, "versão divergente");
+  assert.equal(comListaReal("{ relatório truncado").ok, false, "relatório inválido");
+  // Limite inclusivo: em 28/01/2027 (30º dia, contando 30/12) ainda vale; em 29/01/2027 vence.
+  const em = (dia: string, hora: string) =>
+    avaliarObj({ ...relatorioDaLista(), CreatedAt: `${dia}T${hora}:00:00Z` }, ID, "true", completas({ excecoes: textoRepo(), baseDigest: BASE_DOCKERFILE, agora: new Date(`${dia}T23:00:00Z`), trivyVersao: trivyVersao({ UpdatedAt: `${dia}T06:00:00Z`, DownloadedAt: `${dia}T${hora}:00:00Z` }) }));
+  assert.equal(em("2027-01-28", "22").ok, true, "último dia de validade");
+  const vencida = em("2027-01-29", "01");
+  assert.equal(vencida.ok, false, "exceções vencidas em 29/01/2027");
+  assert.match(vencida.erros.join(" "), /VENCIDA/);
 });
 
 test("a linha de comando devolve código diferente de zero em cada falha e zero só na aprovação", () => {

@@ -22,11 +22,12 @@
       "criadoEm": "2026-12-30",
       "validadeMaximaDias": 30,
       "aprovacao": {
-        "situacao": "pendente",
-        "aprovadoPor": null,
-        "aprovadoEm": null,
-        "revisaoAtlasEm": null,
-        "expiraEm": null
+        "situacao": "aprovada",
+        "aprovadoPor": "Fábio",
+        "aprovadoEm": "2026-12-30",
+        "revisaoAtlasEm": "2026-12-30",
+        "expiraEm": "2027-01-28",
+        "condicoes": "Aceite expresso de Fábio em 30/12/2026 (SITE-007), conforme parecer individualizado do ATLAS, condicionado às proteções obrigatórias de produção: hardening efetivo (nonroot, somente leitura, tmpfs restritos, cap-drop ALL, no-new-privileges, sem portas do host, socket Docker ou volumes graváveis compartilhados, sem exec como root) antes de qualquer exposição pública. Sem renovação automática."
       }
     },
     {
@@ -50,11 +51,12 @@
       "criadoEm": "2026-12-30",
       "validadeMaximaDias": 30,
       "aprovacao": {
-        "situacao": "pendente",
-        "aprovadoPor": null,
-        "aprovadoEm": null,
-        "revisaoAtlasEm": null,
-        "expiraEm": null
+        "situacao": "aprovada",
+        "aprovadoPor": "Fábio",
+        "aprovadoEm": "2026-12-30",
+        "revisaoAtlasEm": "2026-12-30",
+        "expiraEm": "2027-01-28",
+        "condicoes": "Aceite expresso de Fábio em 30/12/2026 (SITE-007), conforme parecer individualizado do ATLAS, condicionado às proteções obrigatórias de produção: hardening efetivo (nonroot, somente leitura, tmpfs restritos, cap-drop ALL, no-new-privileges, sem portas do host, socket Docker ou volumes graváveis compartilhados, sem exec como root) antes de qualquer exposição pública. Sem renovação automática."
       }
     },
     {
@@ -78,11 +80,12 @@
       "criadoEm": "2026-12-30",
       "validadeMaximaDias": 30,
       "aprovacao": {
-        "situacao": "pendente",
-        "aprovadoPor": null,
-        "aprovadoEm": null,
-        "revisaoAtlasEm": null,
-        "expiraEm": null
+        "situacao": "aprovada",
+        "aprovadoPor": "Fábio",
+        "aprovadoEm": "2026-12-30",
+        "revisaoAtlasEm": "2026-12-30",
+        "expiraEm": "2027-01-28",
+        "condicoes": "Aceite expresso de Fábio em 30/12/2026 (SITE-007), conforme parecer individualizado do ATLAS, condicionado às proteções obrigatórias de produção: hardening efetivo (nonroot, somente leitura, tmpfs restritos, cap-drop ALL, no-new-privileges, sem portas do host, socket Docker ou volumes graváveis compartilhados, sem exec como root) antes de qualquer exposição pública. Sem renovação automática."
       }
     },
     {
@@ -106,11 +109,12 @@
       "criadoEm": "2026-12-30",
       "validadeMaximaDias": 30,
       "aprovacao": {
-        "situacao": "pendente",
-        "aprovadoPor": null,
-        "aprovadoEm": null,
-        "revisaoAtlasEm": null,
-        "expiraEm": null
+        "situacao": "aprovada",
+        "aprovadoPor": "Fábio",
+        "aprovadoEm": "2026-12-30",
+        "revisaoAtlasEm": "2026-12-30",
+        "expiraEm": "2027-01-28",
+        "condicoes": "Aceite expresso de Fábio em 30/12/2026 (SITE-007), conforme parecer individualizado do ATLAS, condicionado às proteções obrigatórias de produção: hardening efetivo (nonroot, somente leitura, tmpfs restritos, cap-drop ALL, no-new-privileges, sem portas do host, socket Docker ou volumes graváveis compartilhados, sem exec como root) antes de qualquer exposição pública. Sem renovação automática."
       }
     },
     {
@@ -134,11 +138,12 @@
       "criadoEm": "2026-12-30",
       "validadeMaximaDias": 30,
       "aprovacao": {
-        "situacao": "pendente",
-        "aprovadoPor": null,
-        "aprovadoEm": null,
-        "revisaoAtlasEm": null,
-        "expiraEm": null
+        "situacao": "aprovada",
+        "aprovadoPor": "Fábio",
+        "aprovadoEm": "2026-12-30",
+        "revisaoAtlasEm": "2026-12-30",
+        "expiraEm": "2027-01-28",
+        "condicoes": "Aceite expresso de Fábio em 30/12/2026 (SITE-007), conforme parecer individualizado do ATLAS, condicionado às proteções obrigatórias de produção: hardening efetivo (nonroot, somente leitura, tmpfs restritos, cap-drop ALL, no-new-privileges, sem portas do host, socket Docker ou volumes graváveis compartilhados, sem exec como root) antes de qualquer exposição pública. Sem renovação automática."
       }
     },
     {
@@ -162,11 +167,12 @@
       "criadoEm": "2026-12-30",
       "validadeMaximaDias": 30,
       "aprovacao": {
-        "situacao": "pendente",
-        "aprovadoPor": null,
-        "aprovadoEm": null,
-        "revisaoAtlasEm": null,
-        "expiraEm": null
+        "situacao": "aprovada",
+        "aprovadoPor": "Fábio",
+        "aprovadoEm": "2026-12-30",
+        "revisaoAtlasEm": "2026-12-30",
+        "expiraEm": "2027-01-28",
+        "condicoes": "Aceite expresso de Fábio em 30/12/2026 (SITE-007), conforme parecer individualizado do ATLAS, condicionado às proteções obrigatórias de produção: hardening efetivo (nonroot, somente leitura, tmpfs restritos, cap-drop ALL, no-new-privileges, sem portas do host, socket Docker ou volumes graváveis compartilhados, sem exec como root) antes de qualquer exposição pública. Sem renovação automática."
       }
     },
     {
@@ -189,11 +195,12 @@
       "criadoEm": "2026-12-30",
       "validadeMaximaDias": 30,
       "aprovacao": {
-        "situacao": "pendente",
-        "aprovadoPor": null,
-        "aprovadoEm": null,
-        "revisaoAtlasEm": null,
-        "expiraEm": null
+        "situacao": "aprovada",
+        "aprovadoPor": "Fábio",
+        "aprovadoEm": "2026-12-30",
+        "revisaoAtlasEm": "2026-12-30",
+        "expiraEm": "2027-01-28",
+        "condicoes": "Aceite expresso de Fábio em 30/12/2026 (SITE-007), conforme parecer individualizado do ATLAS, condicionado às proteções obrigatórias de produção: hardening efetivo (nonroot, somente leitura, tmpfs restritos, cap-drop ALL, no-new-privileges, sem portas do host, socket Docker ou volumes graváveis compartilhados, sem exec como root) antes de qualquer exposição pública. Sem renovação automática."
       }
     },
     {
@@ -216,11 +223,12 @@
       "criadoEm": "2026-12-30",
       "validadeMaximaDias": 30,
       "aprovacao": {
-        "situacao": "pendente",
-        "aprovadoPor": null,
-        "aprovadoEm": null,
-        "revisaoAtlasEm": null,
-        "expiraEm": null
+        "situacao": "aprovada",
+        "aprovadoPor": "Fábio",
+        "aprovadoEm": "2026-12-30",
+        "revisaoAtlasEm": "2026-12-30",
+        "expiraEm": "2027-01-28",
+        "condicoes": "Aceite expresso de Fábio em 30/12/2026 (SITE-007), conforme parecer individualizado do ATLAS, condicionado às proteções obrigatórias de produção: hardening efetivo (nonroot, somente leitura, tmpfs restritos, cap-drop ALL, no-new-privileges, sem portas do host, socket Docker ou volumes graváveis compartilhados, sem exec como root) antes de qualquer exposição pública. Sem renovação automática."
       }
     },
     {
@@ -245,11 +253,12 @@
       "criadoEm": "2026-12-30",
       "validadeMaximaDias": 30,
       "aprovacao": {
-        "situacao": "pendente",
-        "aprovadoPor": null,
-        "aprovadoEm": null,
-        "revisaoAtlasEm": null,
-        "expiraEm": null
+        "situacao": "aprovada",
+        "aprovadoPor": "Fábio",
+        "aprovadoEm": "2026-12-30",
+        "revisaoAtlasEm": "2026-12-30",
+        "expiraEm": "2027-01-28",
+        "condicoes": "Aceite expresso de Fábio em 30/12/2026 (SITE-007), conforme parecer individualizado do ATLAS, condicionado às proteções obrigatórias de produção: hardening efetivo (nonroot, somente leitura, tmpfs restritos, cap-drop ALL, no-new-privileges, sem portas do host, socket Docker ou volumes graváveis compartilhados, sem exec como root) antes de qualquer exposição pública. Sem renovação automática."
       }
     },
     {
@@ -272,11 +281,12 @@
       "criadoEm": "2026-12-30",
       "validadeMaximaDias": 30,
       "aprovacao": {
-        "situacao": "pendente",
-        "aprovadoPor": null,
-        "aprovadoEm": null,
-        "revisaoAtlasEm": null,
-        "expiraEm": null
+        "situacao": "aprovada",
+        "aprovadoPor": "Fábio",
+        "aprovadoEm": "2026-12-30",
+        "revisaoAtlasEm": "2026-12-30",
+        "expiraEm": "2027-01-28",
+        "condicoes": "Aceite expresso de Fábio em 30/12/2026 (SITE-007), conforme parecer individualizado do ATLAS, condicionado às proteções obrigatórias de produção: hardening efetivo (nonroot, somente leitura, tmpfs restritos, cap-drop ALL, no-new-privileges, sem portas do host, socket Docker ou volumes graváveis compartilhados, sem exec como root) antes de qualquer exposição pública. Sem renovação automática."
       }
     },
     {
@@ -299,11 +309,12 @@
       "criadoEm": "2026-12-30",
       "validadeMaximaDias": 30,
       "aprovacao": {
-        "situacao": "pendente",
-        "aprovadoPor": null,
-        "aprovadoEm": null,
-        "revisaoAtlasEm": null,
-        "expiraEm": null
+        "situacao": "aprovada",
+        "aprovadoPor": "Fábio",
+        "aprovadoEm": "2026-12-30",
+        "revisaoAtlasEm": "2026-12-30",
+        "expiraEm": "2027-01-28",
+        "condicoes": "Aceite expresso de Fábio em 30/12/2026 (SITE-007), conforme parecer individualizado do ATLAS, condicionado às proteções obrigatórias de produção: hardening efetivo (nonroot, somente leitura, tmpfs restritos, cap-drop ALL, no-new-privileges, sem portas do host, socket Docker ou volumes graváveis compartilhados, sem exec como root) antes de qualquer exposição pública. Sem renovação automática."
       }
     },
     {
@@ -326,11 +337,12 @@
       "criadoEm": "2026-12-30",
       "validadeMaximaDias": 30,
       "aprovacao": {
-        "situacao": "pendente",
-        "aprovadoPor": null,
-        "aprovadoEm": null,
-        "revisaoAtlasEm": null,
-        "expiraEm": null
+        "situacao": "aprovada",
+        "aprovadoPor": "Fábio",
+        "aprovadoEm": "2026-12-30",
+        "revisaoAtlasEm": "2026-12-30",
+        "expiraEm": "2027-01-28",
+        "condicoes": "Aceite expresso de Fábio em 30/12/2026 (SITE-007), conforme parecer individualizado do ATLAS, condicionado às proteções obrigatórias de produção: hardening efetivo (nonroot, somente leitura, tmpfs restritos, cap-drop ALL, no-new-privileges, sem portas do host, socket Docker ou volumes graváveis compartilhados, sem exec como root) antes de qualquer exposição pública. Sem renovação automática."
       }
     }
   ]
