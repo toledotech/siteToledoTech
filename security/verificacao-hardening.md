@@ -4,10 +4,15 @@ As exceções EXC-001 a EXC-012 só valem **condicionadas** a estes controles no
 comandos são **somente leitura** (não alteram contêiner, serviço, VPS, DNS nem proxy). Não cole segredos nem variáveis de ambiente
 no registro; registre só as respostas abaixo. Substitua `NOME` pelo nome do contêiner do site (`docker ps`).
 
+**Atalho:** `scripts/verificar-hardening.sh servico NOME` (Swarm) ou `container NOME` executa os itens abaixo, em modo somente leitura,
+e imprime PASS/FALHA (inclui portas do serviço em `Endpoint.Spec.Ports`, mounts e tmpfs efetivos e `CapEff`, `CapBnd` e `NoNewPrivs` do PID 1).
+No Swarm, `no-new-privileges` não existe em serviços: o script o mostra como informação e exige a compensação (sem setuid na imagem e `CapBnd` zerado).
+Plano e alternativas em `deploy/producao.md`. O modo `servico` não foi exercitado contra um Swarm real.
+
 | # | Controle exigido | Como conferir (somente leitura) | Esperado |
 |---|---|---|---|
 | 1 | Processo sem root | `docker inspect NOME --format '{{.Config.User}}'` e `docker exec NOME id -u` | `node` ou `1000`; nunca `0` |
-| 2 | Sem escalonamento | `docker inspect NOME --format '{{.HostConfig.SecurityOpt}}'` | contém `no-new-privileges` (ou `=true`) |
+| 2 | Sem escalonamento | `docker inspect NOME --format '{{.HostConfig.SecurityOpt}}'` | contém `no-new-privileges` (ou `=true`); **em serviço Swarm não é possível**: nesse caso exigir a compensação (itens `CapBnd` zerado e imagem sem setuid) |
 | 3 | Sem capacidades | `docker inspect NOME --format '{{.HostConfig.CapDrop}} {{.HostConfig.CapAdd}} {{.HostConfig.Privileged}}'` | `[ALL] [] false` |
 | 4 | Sistema de arquivos somente leitura | `docker inspect NOME --format '{{.HostConfig.ReadonlyRootfs}}'` | `true` |
 | 5 | tmpfs só onde necessário | `docker inspect NOME --format '{{json .HostConfig.Tmpfs}}'` | apenas `/tmp` e `/app/.next/cache` |

@@ -21,22 +21,62 @@ test("o fluxo de produção é só manual e só roda a partir da main", () => {
   assert.deepEqual([...new Set(refs)], ["refs/heads/main"]);
 });
 
-test("o fluxo de produção não publica: sem escrita em pacotes, sem login em registro, sem environment, sem push", () => {
+const marker = "\n  publicar:\n";
+const split = production.indexOf(marker);
+const buildJob = production.slice(0, split);
+const publishJob = production.slice(split);
+
+test("o job de construir não publica: sem escrita em pacotes, sem login em registro, sem environment, sem push", () => {
+  assert.ok(split > 0);
   assert.match(production, /^permissions: \{\}$/m);
-  assert.match(production, /permissions:\n {6}contents: read\n/);
-  assert.doesNotMatch(production, /packages: write|id-token|contents: write/);
-  assert.doesNotMatch(production, /^\s*environment:/m);
-  assert.doesNotMatch(production, /docker login|ghcr\.io|docker push|secrets\./);
+  assert.match(buildJob, /permissions:\n {6}contents: read\n/);
+  assert.doesNotMatch(buildJob, /packages: write|id-token|contents: write/);
+  assert.doesNotMatch(buildJob, /^\s*environment:/m);
+  assert.doesNotMatch(buildJob, /docker login|ghcr\.io|docker push|secrets\./);
   assert.doesNotMatch(production, /push: true/);
-  assert.match(production, /push: false/);
+  assert.match(buildJob, /push: false/);
 });
 
-test("a imagem de produção usa a URL canônica e libera buscadores, mas não esconde os avisos de homologação", () => {
+test("a publicação é só manual, desligada por padrão, exige o commit revisado e só roda na main", () => {
+  assert.match(production, /publicar:\n {8}description:[^\n]*\n {8}type: boolean\n {8}default: false/);
+  assert.match(production, /ocultar_avisos:\n {8}description:[^\n]*\n {8}type: boolean\n {8}default: false/);
+  assert.match(publishJob, /if: \$\{\{ inputs\.publicar \}\}/);
+  assert.match(buildJob, /\[ "\$REVISADO" != "\$SHA" \]/);
+  assert.match(publishJob, /\[ "\$REVISADO" != "\$SHA" \]/);
+  assert.match(publishJob, /refs\/heads\/main\) ;;/);
+  // A checagem de ref do job de construir vale também sem publicar.
+  assert.ok(buildJob.indexOf("refs/heads/main) ;;") < buildJob.indexOf('if [ "$PUBLICAR" = "true" ]'));
+});
+
+test("só o job de publicar declara o environment producao e escreve em pacotes", () => {
+  assert.match(publishJob, /\n {4}environment: producao\n/);
+  assert.equal((production.match(/^\s*environment:/gm) ?? []).length, 1);
+  assert.match(publishJob, /packages: write/);
+  assert.doesNotMatch(buildJob, /environment:|packages: write/);
+});
+
+test("o job de publicar usa o arquivo escaneado desta execução, confere o hash e nunca reconstrói", () => {
+  assert.match(publishJob, /name: imagem-producao-aprovada/);
+  assert.match(publishJob, /sha256sum --check imagem-producao\.tar\.sha256/);
+  assert.match(publishJob, /docker load --input imagem-producao\.tar/);
+  assert.match(publishJob, /needs: construir/);
+  assert.doesNotMatch(publishJob, /build-push-action|docker build|docker buildx|setup-buildx|no-cache/);
+  // Quarentena primeiro, tag final só depois da conferência; tags de produção distintas das de homologação.
+  assert.match(publishJob, /publish-image\.sh publish toledotech-site:producao "\$repo" "quarentena-prod-\$COMMIT" "prod-\$COMMIT" "\$IDENTIDADE"/);
+  assert.match(publishJob, /SMOKE_MODE: producao/);
+  assert.doesNotMatch(publishJob, /--force|docker push/);
+});
+
+test("a imagem de produção usa a URL canônica e libera buscadores; os avisos só somem com decisão explícita", () => {
   assert.match(production, /SITE_URL: https:\/\/www\.toledotech\.com\.br\n/);
   assert.match(production, /NEXT_PUBLIC_SITE_URL=\$\{\{ env\.SITE_URL \}\}/);
   assert.match(production, /NEXT_PUBLIC_SITE_INDEXABLE=true/);
-  assert.doesNotMatch(production, /HIDE_HOMOLOGATION_NOTICE/);
-  assert.match(production, /smoke-container\.sh toledotech-site:producao \d+ producao "\$SITE_URL" visiveis/);
+  assert.match(production, /HIDE_HOMOLOGATION_NOTICE=\$\{\{ inputs\.ocultar_avisos && 'true' \|\| '' \}\}/);
+  assert.match(production, /AVISOS: \$\{\{ inputs\.ocultar_avisos && 'ocultos' \|\| 'visiveis' \}\}/);
+  assert.match(production, /smoke-container\.sh toledotech-site:producao \d+ producao "\$SITE_URL" "\$AVISOS"/);
+  // O CI de PR e a homologação nunca escondem os avisos.
+  assert.doesNotMatch(ci, /HIDE_HOMOLOGATION_NOTICE/);
+  assert.doesNotMatch(homologation, /HIDE_HOMOLOGATION_NOTICE/);
 });
 
 test("o escaneamento de produção é bloqueante e roda sobre o arquivo da imagem construída", () => {

@@ -122,6 +122,12 @@ check "otimizador de imagens responde 200" "$(code "$BASE$IMG_URL")" "200"
 contains "otimizador devolve imagem" "$(header "$BASE$IMG_URL" content-type)" "image/"
 
 check "processo roda sem privilégios (uid)" "$(docker exec "$NAME" id -u)" "1000"
+# Hardening efetivo do processo principal (PID 1): sem capacidades e sem escalonamento de privilégios.
+check "PID 1 sem capacidades efetivas" "$(docker exec "$NAME" sh -c 'grep ^CapEff /proc/1/status | tr -d "[:space:]"')" "CapEff:0000000000000000"
+check "PID 1 sem capacidades no conjunto limite" "$(docker exec "$NAME" sh -c 'grep ^CapBnd /proc/1/status | tr -d "[:space:]"')" "CapBnd:0000000000000000"
+check "PID 1 com no-new-privileges" "$(docker exec "$NAME" sh -c 'grep ^NoNewPrivs /proc/1/status | tr -d "[:space:]"')" "NoNewPrivs:1"
+check "imagem sem arquivos setuid/setgid" "$(docker exec "$NAME" find / -xdev -type f -perm /6000 2>/dev/null | wc -l | tr -d '[:space:]')" "0"
+check "PID 1 é o executável do node (o Next troca o título do processo)" "$(docker exec "$NAME" readlink /proc/1/exe)" "/usr/local/bin/node"
 for _ in $(seq 1 30); do
   STATUS="$(docker inspect -f '{{.State.Health.Status}}' "$NAME")"
   [ "$STATUS" = "healthy" ] && break

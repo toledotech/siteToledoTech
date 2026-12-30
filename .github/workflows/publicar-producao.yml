@@ -1,23 +1,28 @@
-name: Construir imagem de produção (sem publicar)
+name: Imagem de produção (construir, escanear e, se autorizado, publicar)
 
-# Só manual. Constrói UMA vez a imagem de PRODUÇÃO, testa essa imagem e a escaneia (vulnerabilidades) a partir do arquivo
-# gerado no próprio runner. NÃO envia a imagem a nenhum registro, NÃO faz deploy, NÃO mexe em DNS, VPS, Cloudflare, e-mail
-# nem em contas. É distinto do fluxo de homologação (publicar-homologacao.yml), que continua como está.
+# Só manual e só a partir da main. Constrói UMA vez a imagem de PRODUÇÃO, testa essa imagem e a escaneia (vulnerabilidades) a
+# partir do arquivo gerado no próprio runner. Com "publicar" DESLIGADO (padrão) o fluxo NÃO envia a imagem a nenhum registro e
+# NÃO usa environment: é só construir, testar e escanear. NÃO faz deploy, NÃO mexe em DNS, VPS, Cloudflare, e-mail nem contas.
+# É distinto do fluxo de homologação (publicar-homologacao.yml), que continua como está.
 #
-# POR QUE NÃO HÁ JOB DE PUBLICAÇÃO AINDA: publicar a imagem de produção é decisão posterior (SITE-008) e exige um environment
-# "producao" com revisor obrigatório, que só Fábio cria no GitHub. Sem ele, o GitHub criaria o environment SEM proteção e
-# nada pausaria. Quando existir, o job de publicar deve reaproveitar a imagem DESTA mesma execução (mesmo arquivo, mesma
-# análise), porque cada build gera um digest diferente e o resultado do scan vale só para a imagem que foi escaneada.
+# PUBLICAR (só com autorização expressa de Fábio, missão SITE-008): com "publicar" ligado, o job "publicar" reaproveita o arquivo
+# (tar) DESTA mesma execução, o mesmo que o gate aprovou, confere o hash e a identidade, envia ao GHCR em QUARENTENA, baixa pelo
+# digest, refaz o teste de fumaça nessa imagem e só então cria a tag final. Nunca reconstrói a imagem: cada build gera outro digest
+# e o resultado do scan vale só para a imagem escaneada. O job declara o environment "producao".
+#
+# PAUSA MANUAL: ela só existe se o environment "producao" estiver configurado no GitHub (revisor obrigatório e branches de
+# implantação limitadas à main). Se ele não existir, o GitHub o cria SEM proteção e nada pausa. Quem cria é Fábio; este
+# repositório não cria. Com uma única conta, a aprovação é uma confirmação deliberada, NÃO uma revisão independente.
 #
 # O que difere da homologação, e por quê:
 #   - URL canônica https://www.toledotech.com.br e NEXT_PUBLIC_SITE_INDEXABLE=true entram só nesta imagem (buscadores liberados).
-#   - NEXT_PUBLIC_SITE_HIDE_HOMOLOGATION_NOTICE NÃO é definido: os avisos de homologação continuam visíveis. Indexar não remove
-#     avisos; escondê-los é uma decisão explícita e separada (muda este arquivo e o argumento do teste de fumaça).
+#   - NEXT_PUBLIC_SITE_HIDE_HOMOLOGATION_NOTICE só é definido se "ocultar_avisos" for ligado (padrão: desligado, avisos visíveis).
+#     Indexar não remove avisos; escondê-los é uma decisão explícita e separada (validação editorial e jurídica da política).
 #   - Sem Basic Auth, sem noindex. Os avisos de homologação NÃO são controle de acesso: só informam o visitante. O que impede
-#     a exposição do conteúdo ainda não aprovado é este fluxo não publicar nada e a decisão de publicar ser separada (SITE-008).
-#   - Escaneamento de vulnerabilidades obrigatório e bloqueante (CRITICAL/HIGH), com gate fail-closed (scripts/verificar-trivy.mjs).
-#   - O arquivo (tar) EXATO que foi escaneado e aprovado é guardado como artefato, com o sha256 e o ID da imagem. Uma futura
-#     publicação deve usar esse arquivo e conferir o hash antes de enviar; nunca reconstruir a imagem para publicar.
+#     a exposição do conteúdo não aprovado é este fluxo não publicar nada sem a decisão e a aprovação do environment.
+#   - Escaneamento de vulnerabilidades obrigatório e bloqueante (CRITICAL/HIGH), com gate fail-closed (scripts/verificar-trivy.mjs)
+#     e exceções individualizadas (security/trivy-excecoes.json, EXC-001 a EXC-012, válidas até 28/01/2027 inclusive).
+#   - O arquivo (tar) EXATO que foi escaneado e aprovado é guardado como artefato, com o sha256 e o ID da imagem.
 #
 # Todo o fluxo só roda a partir de refs/heads/main.
 #
@@ -25,6 +30,19 @@ name: Construir imagem de produção (sem publicar)
 # arquivo na main consegue alterar a regra. Elas evitam erro e acidente; NÃO são um controle independente.
 on:
   workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Publicar no GHCR (desligado = só construir, testar e escanear)"
+        type: boolean
+        default: false
+      commit_revisado:
+        description: "Commit completo (40 caracteres) que foi revisado e aprovado; obrigatório ao publicar"
+        type: string
+        default: ""
+      ocultar_avisos:
+        description: "Esconder os avisos de homologação (só após aprovação editorial e jurídica; padrão: desligado)"
+        type: boolean
+        default: false
 
 # Nenhuma permissão por padrão; o job declara o mínimo de que precisa.
 permissions: {}
@@ -42,20 +60,31 @@ jobs:
     name: Construir, testar e escanear
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Só lê o repositório: sem escrita em pacotes, sem login em registro, sem environment.
+    # Só lê o repositório: sem escrita em pacotes, sem login em registro, sem environment. O build roda código de dependências.
     permissions:
       contents: read
     outputs:
       identidade: ${{ steps.imagem.outputs.identidade }}
+      commit: ${{ github.sha }}
     steps:
       - name: Conferir o ref
         env:
           REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          PUBLICAR: ${{ inputs.publicar }}
+          REVISADO: ${{ inputs.commit_revisado }}
         run: |
+          # Nada roda fora da main (nem sem publicar). A publicação exige também o commit que a pessoa informou ter revisado.
           case "$REF" in
             refs/heads/main) ;;
             *) echo "Ref não autorizado: $REF (só refs/heads/main)" >&2; exit 1 ;;
           esac
+          if [ "$PUBLICAR" = "true" ]; then
+            if [[ ! "$REVISADO" =~ ^[0-9a-f]{40}$ ]] || [ "$REVISADO" != "$SHA" ]; then
+              echo "O commit informado não é o commit desta execução ($SHA)." >&2
+              exit 1
+            fi
+          fi
       # Ações fixadas pelo SHA do commit da release (o comentário indica a release), não por tag móvel.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -74,8 +103,11 @@ jobs:
           build-args: |
             NEXT_PUBLIC_SITE_URL=${{ env.SITE_URL }}
             NEXT_PUBLIC_SITE_INDEXABLE=true
-      - name: Teste de fumaça da imagem construída (produção, avisos visíveis)
-        run: bash scripts/smoke-container.sh toledotech-site:producao 3999 producao "$SITE_URL" visiveis
+            NEXT_PUBLIC_SITE_HIDE_HOMOLOGATION_NOTICE=${{ inputs.ocultar_avisos && 'true' || '' }}
+      - name: Teste de fumaça da imagem construída (produção)
+        env:
+          AVISOS: ${{ inputs.ocultar_avisos && 'ocultos' || 'visiveis' }}
+        run: bash scripts/smoke-container.sh toledotech-site:producao 3999 producao "$SITE_URL" "$AVISOS"
       - name: Registrar a identidade da imagem e gerar o arquivo para o scan
         id: imagem
         run: |
@@ -92,12 +124,18 @@ jobs:
         if: always()
         env:
           COMMIT: ${{ github.sha }}
+          PUBLICAR: ${{ inputs.publicar }}
+          OCULTAR: ${{ inputs.ocultar_avisos }}
         run: |
           {
-            echo "### Imagem de produção: construída e testada, NÃO publicada"
+            echo "### Imagem de produção: construída, testada e escaneada"
             echo "- Commit: \`$COMMIT\`"
-            echo "- URL canônica embutida: \`$SITE_URL\`; buscadores liberados; avisos de homologação visíveis"
-            echo "- Nenhum envio a registro, nenhum deploy. A publicação é decisão posterior (SITE-008) e exige o environment protegido."
+            echo "- URL canônica embutida: \`$SITE_URL\`; buscadores liberados; esconder avisos de homologação: \`$OCULTAR\`"
+            if [ "$PUBLICAR" = "true" ]; then
+              echo "- Publicação solicitada: o job seguinte depende do environment protegido \`producao\`."
+            else
+              echo "- Publicação NÃO solicitada: nenhum envio a registro, nenhum deploy."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
       # Relatório bruto: sempre preservado quando existir. Sem nenhum arquivo, o passo falha (não aprova nem esconde a falta).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -118,5 +156,101 @@ jobs:
         with:
           name: imagem-producao-aprovada
           path: ${{ runner.temp }}/imagem-aprovada
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: error
+
+  publicar:
+    name: Enviar em quarentena, conferir e promover
+    needs: construir
+    if: ${{ inputs.publicar }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Pausa manual antes de qualquer envio: depende da configuração do environment no GitHub (ver o topo do arquivo).
+    environment: producao
+    # Escrita em pacotes só aqui, e este job NÃO constrói nada: só carrega o arquivo já escaneado e aprovado e o envia.
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Conferir o ref
+        env:
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          REVISADO: ${{ inputs.commit_revisado }}
+        run: |
+          case "$REF" in
+            refs/heads/main) ;;
+            *) echo "Ref não autorizado: $REF (só refs/heads/main)" >&2; exit 1 ;;
+          esac
+          if [[ ! "$REVISADO" =~ ^[0-9a-f]{40}$ ]] || [ "$REVISADO" != "$SHA" ]; then
+            echo "O commit informado não é o commit desta execução ($SHA)." >&2
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # Arquivo da MESMA execução, guardado só se o gate aprovou. Não há outro caminho para a imagem publicada.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: imagem-producao-aprovada
+          path: ${{ runner.temp }}/imagem-aprovada
+      - name: Conferir o hash do arquivo aprovado e carregar a imagem
+        run: |
+          cd "$RUNNER_TEMP/imagem-aprovada"
+          sha256sum --check imagem-producao.tar.sha256
+          docker load --input imagem-producao.tar
+      - name: Entrar no GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_USER: ${{ github.actor }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io --username "$GH_USER" --password-stdin
+      - name: Enviar em quarentena, conferir pelo digest e promover
+        id: publicar
+        # shell: bash liga o pipefail; sem ele o "tee" esconderia a falha do script.
+        shell: bash
+        env:
+          IDENTIDADE: ${{ needs.construir.outputs.identidade }}
+          COMMIT: ${{ needs.construir.outputs.commit }}
+          SITE_URL_ESPERADA: ${{ env.SITE_URL }}
+          SMOKE_MODE: producao
+          SMOKE_NOTICES: ${{ inputs.ocultar_avisos && 'ocultos' || 'visiveis' }}
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          bash scripts/publish-image.sh publish toledotech-site:producao "$repo" "quarentena-prod-$COMMIT" "prod-$COMMIT" "$IDENTIDADE" 3997 2>&1 | tee "$RUNNER_TEMP/publicacao.log"
+      - name: Resultado
+        if: always() && steps.publicar.conclusion != 'skipped'
+        env:
+          RESULTADO: ${{ steps.publicar.outcome }}
+          REPO: ${{ steps.publicar.outputs.repo }}
+          COMMIT: ${{ needs.construir.outputs.commit }}
+        run: |
+          log="$RUNNER_TEMP/publicacao.log"
+          digest="$(grep -E '^QUARENTENA_DIGEST=' "$log" 2>/dev/null | tail -1 | cut -d= -f2 || true)"
+          estado="$(grep -E '^ESTADO=' "$log" 2>/dev/null | tail -1 | cut -d= -f2 || true)"
+          {
+            if [ "$RESULTADO" = "success" ] && [ "$estado" = "APROVADA" ]; then
+              echo "### Imagem de produção APROVADA e publicada (ainda NÃO implantada)"
+              echo "- Commit: \`$COMMIT\`"
+              echo "- Imagem: \`$REPO@$digest\` (implantar pelo digest, não pela tag)"
+              echo "- Tag final: \`prod-$COMMIT\`"
+              echo "- É o mesmo arquivo escaneado nesta execução (hash conferido); nenhuma reconstrução entre o scan e o envio"
+              echo "- Conferido: tags livres antes do envio (sem garantia de imutabilidade); identidade (camadas e configuração) e plataforma linux/amd64 na imagem baixada pelo digest; teste de fumaça de produção nessa imagem"
+              echo "- Sem atestado de procedência nem SBOM neste fluxo. Implantar exige autorização própria (go/no-go)"
+            else
+              echo "### Imagem de produção REPROVADA ou estado incerto. NÃO IMPLANTAR."
+              echo "- Commit: \`$COMMIT\`"
+              case "$estado" in
+                NAO_ENVIADO) echo "- O script falhou antes de iniciar qualquer envio (nenhum push iniciado por ele)." ;;
+                INCERTO) echo "- Um envio foi iniciado e não foi confirmado: a imagem PODE estar no registro. Consultar o registro." ;;
+                QUARENTENA) echo "- Já enviada em quarentena: \`$REPO@$digest\` (tag \`quarentena-prod-$COMMIT\`). Não aprovada." ;;
+                TAG_FINAL_POSSIVEL) echo "- O envio da tag final foi iniciado e não confirmado: \`prod-$COMMIT\` PODE existir sem aprovação, mesmo que apareça no registro. Digest em quarentena: \`${digest:-desconhecido}\`." ;;
+                *) echo "- ESTADO INDETERMINADO: o script não registrou seu estado (processo interrompido, tempo esgotado ou falha antes do script). A imagem PODE estar no registro. Consultar o registro." ;;
+              esac
+              echo "- Nada foi apagado automaticamente; manter ou remover é decisão de uma pessoa."
+              echo "- A existência da imagem ou de uma tag no registro não prova que ela seja apta: só vale o resultado APROVADA."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Sair do GHCR
+        if: always()
+        run: docker logout ghcr.io || true
