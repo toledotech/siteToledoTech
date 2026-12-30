@@ -88,7 +88,7 @@ Ver `.env.example`. Nenhuma é obrigatória para homologar. Duas chaves independ
 - Indexar o site não remove os avisos. Esconder os avisos exige decisão explícita, depois de resolvidas as pendências abaixo.
 - `noindex` só pede aos buscadores que não listem o site: não é controle de acesso.
 - As variáveis `NEXT_PUBLIC_*` entram no código no `npm run build`. Mudar o valor exige novo build.
-- O texto "Versão em homologação" da política de privacidade é conteúdo fixo e não depende dessas chaves.
+- A linha de versão da política de privacidade ("Versão revisada em 30 de dezembro de 2026. Vigente a partir da sua publicação neste site.") é texto fixo e não depende dessas chaves; só o aviso "Homologação:" some com `NEXT_PUBLIC_SITE_HIDE_HOMOLOGATION_NOTICE=true`.
 - O `sitemap.xml` é servido mesmo com o site bloqueado; o bloqueio vem do `robots.txt` e do `noindex`.
 
 ## Estrutura
@@ -114,7 +114,7 @@ Resolvido ou aprovado por Fábio (declaração, sem documento independente): tes
 Ainda pendente:
 
 - **Conteúdo:** conferir direitos de uso das fotos de terceiros nas capturas da Toledo Terraplanagem e a presença de pessoas identificáveis; confirmação da história e do ano de fundação (2018, conferida pelo ATLAS); estágios dos projetos de forma conservadora.
-- **Política de privacidade:** revisão jurídica, base legal dos contatos em nome de empresas, inventário final de fornecedores (inclui o provedor de e-mail e, se houver proxy, a Cloudflare), configuração e retenção dos logs de acesso, e a vigência real no build de produção. Levantamento e ajustes propostos em `security/privacidade-levantamento.md`. Os avisos de homologação ficam até essa decisão.
+- **Política de privacidade:** os ajustes editoriais foram aprovados por Fábio e aplicados (30/12/2026), **sem** parecer jurídico. Pendem a validação jurídica (legítimo interesse nos contatos B2B, eventual guarda de registros de acesso, mecanismo de transferências internacionais) e a liberação específica em `security/liberacao-producao.json` (hoje `false`). Detalhes e lista curta de dúvidas em `security/privacidade-levantamento.md`. Os avisos de homologação ficam até essa decisão.
 - **Imagem de produção:** executar o fluxo manual na `main` (ainda não executado), criar o environment `producao` e obter a autorização de publicação (SITE-008). Plano em `deploy/producao.md`.
 - **Infraestrutura (fora deste repositório):** hardening do serviço (somente leitura, `cap-drop`, `no-new-privileges`), proteção da origem, rotação ou revogação do token de leitura do GHCR (validade de 30 dias), rotação dos logs, cópia externa validada.
 - **DNS e e-mail:** plano de migração de `www` e raiz (o site atual está na HostGator; o DNS está na Cloudflare), preservando MX/TXT, com TLS e reversão.

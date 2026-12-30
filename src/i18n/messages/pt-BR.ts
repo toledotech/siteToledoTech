@@ -192,7 +192,7 @@ const ptBR = {
   privacy: {
     title: "Política de privacidade",
     lead: "Como este site trata o que você informa.",
-    version: "Versão em homologação, de 19 de dezembro de 2026. A data de vigência será informada na publicação.",
+    version: "Versão revisada em 30 de dezembro de 2026. Vigente a partir da sua publicação neste site.",
     previewNotice: "Homologação: texto em revisão pela equipe e, quando necessário, por advogado, antes da publicação. Ainda dependem de confirmação a hospedagem e os fornecedores, a situação cadastral atual da empresa, a base legal dos contatos feitos em nome de empresas, o procedimento interno de descarte e o procedimento de resposta a incidentes.",
     sections: [
       { title: "Quem é o responsável", paragraphs: ["O site da marca ToledoTech é mantido por TOLEDO NEGOCIOS DIGITAIS LTDA, CNPJ 30.005.066/0001-35, de Goiânia (GO)."] },
@@ -206,13 +206,13 @@ const ptBR = {
           "cumprir obrigações legais e exercer direitos, quando for o caso (art. 7º, II e VI).",
         ],
         after: [
-          "Quando você fala em nome de uma empresa, ou quando o tratamento não se enquadrar nessas hipóteses, avaliamos a base legal aplicável a cada caso.",
+          "Quando você nos procura em nome de uma empresa, usamos os dados necessários para responder à sua solicitação e avaliar uma possível relação comercial, com fundamento no legítimo interesse (art. 7º, IX), quando a avaliação de necessidade e de respeito aos seus direitos justificar esse tratamento. Não usamos esses dados para publicidade não solicitada.",
           "Não usamos os contatos recebidos pelo formulário para enviar publicidade não solicitada. Se um dia isso mudar, vamos avaliar a base legal adequada e informar você antes.",
         ],
       },
       {
         title: "Por quanto tempo guardamos",
-        paragraphs: ["A conversa fica no WhatsApp da ToledoTech apenas enquanto for necessária. Na prática:"],
+        paragraphs: ["As mensagens que você nos envia pelo WhatsApp ou por e-mail são mantidas apenas enquanto necessárias. Na prática:"],
         items: [
           "quem entrou em contato e não se tornou cliente: até 12 meses depois da última interação, salvo se a lei exigir guardar por mais tempo ou houver outra justificativa válida;",
           "clientes em atendimento: durante o relacionamento comercial;",
@@ -220,8 +220,8 @@ const ptBR = {
         ],
         after: ["Ao fim do prazo, a regra é eliminar ou anonimizar os dados, inclusive as cópias sob nosso controle, ressalvadas as retenções justificadas. Não controlamos cópias que estejam no seu aparelho, no histórico do navegador ou nos serviços da Meta."],
       },
-      { title: "Com quem compartilhamos", paragraphs: ["A ToledoTech não comercializa dados pessoais. Isso não impede o compartilhamento necessário ao atendimento e à operação do site: as informações passam pelo WhatsApp (Meta) quando você envia a mensagem, e o serviço de hospedagem do site pode registrar dados técnicos de acesso. Também podemos compartilhar dados quando a lei ou uma autoridade exigir."] },
-      { title: "Dados técnicos", paragraphs: ["As páginas, as fontes e as imagens são servidas pelo próprio site, sem recursos de terceiros. O serviço de hospedagem pode registrar dados técnicos de acesso, como endereço IP e navegador, para funcionamento e segurança. O site não usa cookies de publicidade nem ferramentas de análise de audiência."] },
+      { title: "Com quem compartilhamos", paragraphs: ["A ToledoTech não comercializa dados pessoais. Para operar o site, utilizamos a hospedagem da HostGator e serviços de resolução de nomes e proteção de tráfego da Cloudflare. Quando você envia uma mensagem, utilizamos o WhatsApp (Meta) ou, no atendimento por e-mail, o Gmail (Google). Esses fornecedores podem tratar dados em outros países. Também podemos compartilhar informações quando exigido por lei ou por autoridade competente."] },
+      { title: "Dados técnicos", paragraphs: ["As páginas, fontes e imagens são servidas pelo próprio site, sem carregamento de recursos externos pelas páginas. O serviço de hospedagem e a infraestrutura de proteção e encaminhamento do tráfego podem registrar informações técnicas de acesso, como endereço IP, data e horário, rota acessada e navegador, para operação e segurança. Os registros técnicos locais têm rotação por volume de armazenamento; o período disponível varia conforme o tráfego. Quando houver obrigação de conservação por prazo específico, ela deverá ser observada. O site não usa cookies de publicidade nem ferramentas próprias de análise de audiência."] },
       { title: "Segurança", paragraphs: ["O site não grava os dados do formulário e usa cabeçalhos de segurança do navegador. Nenhum sistema é totalmente imune a falhas. Se ocorrer um incidente de segurança que possa afetar os seus dados, avaliamos o risco e comunicamos você e a ANPD nos casos e nos prazos que a lei exigir."] },
       {
         title: "Seus direitos",
