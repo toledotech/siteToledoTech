@@ -1,0 +1,129 @@
+name: Escanear imagem (vulnerabilidades)
+description: >
+  Escaneia o ARQUIVO (docker save) da imagem já construída com o Trivy, no próprio runner. Não usa registro, não envia a
+  imagem a lugar nenhum e não roda na VPS. Gera o relatório completo (JSON), uma tabela dos achados e um resumo com a
+  identidade da imagem. O veredito é do gate (scripts/verificar-trivy.mjs), que lê o JSON e reprova se o relatório estiver
+  ausente, vazio, inválido ou de outra imagem, se faltar cobertura da base do sistema ou, com "bloquear" igual a true, se
+  houver CRITICAL ou HIGH (inclusive sem correção). Resultado ausente é falha, nunca aprovação.
+
+inputs:
+  arquivo:
+    description: Caminho do arquivo .tar da imagem (docker save)
+    required: true
+  rotulo:
+    description: "Nome curto da imagem para o resumo (por exemplo, producao)"
+    required: true
+  bloquear:
+    description: "true = falha com CRITICAL/HIGH; false = só relata"
+    required: false
+    default: "true"
+  excecoes:
+    description: >
+      Arquivo de exceções individualizadas (relativo à raiz do repositório). Só exceções APROVADAS e válidas cobrem achados;
+      pendentes, vencidas ou malformadas nunca desbloqueiam (as malformadas reprovam o gate).
+    required: false
+    default: security/trivy-excecoes.json
+  pasta-relatorio:
+    description: Pasta (dentro de RUNNER_TEMP) onde gravar os relatórios
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Preparar a pasta dos relatórios
+      shell: bash
+      env:
+        PASTA: ${{ runner.temp }}/${{ inputs.pasta-relatorio }}
+      run: mkdir -p "$PASTA"
+    # Ação fixada pelo SHA do commit da release v0.36.0 (tag assinada e release imutável). A versão do Trivy também é fixa.
+    # Para atualizar: conferir a release no repositório oficial, trocar o SHA, a versão e os comentários.
+    - name: Relatório completo (todas as severidades, não bloqueia)
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      with:
+        input: ${{ inputs.arquivo }}
+        version: v0.77.0
+        scanners: vuln
+        format: json
+        output: ${{ runner.temp }}/${{ inputs.pasta-relatorio }}/trivy-completo.json
+        exit-code: "0"
+        hide-progress: "true"
+        cache: "false"
+    - name: Tabela dos achados CRITICAL e HIGH (informativa, não decide)
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      with:
+        input: ${{ inputs.arquivo }}
+        version: v0.77.0
+        scanners: vuln
+        format: table
+        output: ${{ runner.temp }}/${{ inputs.pasta-relatorio }}/trivy-critico-alto.txt
+        severity: CRITICAL,HIGH
+        ignore-unfixed: "false"
+        exit-code: "0"
+        hide-progress: "true"
+        cache: "false"
+        skip-setup-trivy: "true"
+    # Evidência da versão do Trivy e da base de vulnerabilidades (versão, atualização, download). O gate a exige e reprova se
+    # estiver ausente, malformada ou desatualizada. Se o executável não for encontrado, o passo falha (fail-closed).
+    - name: Registrar a versão do Trivy e da base de vulnerabilidades
+      shell: bash
+      env:
+        PASTA: ${{ runner.temp }}/${{ inputs.pasta-relatorio }}
+      run: |
+        set -euo pipefail
+        bin=""
+        if command -v trivy > /dev/null; then
+          bin="$(command -v trivy)"
+        else
+          dirs=()
+          for d in "${RUNNER_TOOL_CACHE:-}" "$RUNNER_TEMP" "$HOME"; do
+            if [ -n "$d" ] && [ -d "$d" ]; then dirs+=("$d"); fi
+          done
+          # find pode sair com código 1 por pastas sem permissão; só o resultado importa (o teste abaixo é o que decide).
+          bin="$(set +o pipefail; find "${dirs[@]}" -maxdepth 6 -type f -name trivy -perm -u+x 2>/dev/null | head -n 1)"
+        fi
+        test -n "$bin" || { echo "executável do Trivy não encontrado" >&2; exit 1; }
+        "$bin" version --format json --cache-dir "$GITHUB_WORKSPACE/.cache/trivy" > "$PASTA/trivy-versao.json"
+        cat "$PASTA/trivy-versao.json"
+    # O veredito NÃO vem do código de saída do Trivy (que pode terminar com sucesso sem relatório útil), e sim da leitura do
+    # JSON pelo gate. O passo falha o job quando o gate reprova; nada neste arquivo absorve o erro (sem "|| true", sem
+    # "continue-on-error", sem "exit 0" depois do gate). Se um passo anterior falhar, o job falha e este passo não aprova nada.
+    - name: Gate do scan (fail-closed) e resumo
+      shell: bash
+      env:
+        ARQUIVO: ${{ inputs.arquivo }}
+        ROTULO: ${{ inputs.rotulo }}
+        BLOQUEAR: ${{ inputs.bloquear }}
+        PASTA: ${{ runner.temp }}/${{ inputs.pasta-relatorio }}
+        ACAO: ${{ github.action_path }}
+        EXCECOES: ${{ inputs.excecoes }}
+      run: |
+        set -euo pipefail
+        raiz="$(cd "$ACAO/../../.." && pwd)"
+        sha="$(sha256sum "$ARQUIVO" | cut -d' ' -f1)"
+        # ID da imagem = digest da configuração do arquivo escaneado (identifica o conteúdo).
+        id="$(tar -xOf "$ARQUIVO" manifest.json | node -e 'const m=JSON.parse(require("fs").readFileSync(0,"utf8"));const c=m[0].Config;process.stdout.write("sha256:"+c.replace(/^blobs\/sha256\//,"").replace(/\.json$/,""))')"
+        {
+          echo "### Análise de vulnerabilidades: imagem $ROTULO"
+          echo "- Arquivo da imagem (sha256 do tar): \`$sha\`"
+          echo "- ID da imagem (digest da configuração): \`$id\`"
+        } | tee -a "$GITHUB_STEP_SUMMARY" "$PASTA/identidade.txt"
+        if [ -s "$PASTA/trivy-critico-alto.txt" ]; then
+          {
+            echo ""
+            echo "<details><summary>CRITICAL e HIGH (tabela do Trivy)</summary>"
+            echo ""
+            echo '```'
+            head -c 20000 "$PASTA/trivy-critico-alto.txt"
+            echo '```'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi
+        # Digest da imagem base fixada no Dockerfile: as exceções só valem para essa base.
+        base="$(sed -n 's/^ARG NODE_IMAGE=.*@\(sha256:[0-9a-f]\{64\}\)$/\1/p' "$raiz/Dockerfile")"
+        test -n "$base" || { echo "digest da imagem base não encontrado no Dockerfile" >&2; exit 1; }
+        echo "- Imagem base fixada (Dockerfile): \`$base\`" >> "$PASTA/identidade.txt"
+        cp "$raiz/$EXCECOES" "$PASTA/trivy-excecoes.json"
+        # O gate decide. "set -e" garante que o código de saída dele derruba o passo e o job.
+        node "$raiz/scripts/verificar-trivy.mjs" "$PASTA/trivy-completo.json" "$id" "$BLOQUEAR" "$GITHUB_STEP_SUMMARY" \
+          --trivy-versao "$PASTA/trivy-versao.json" --package-lock "$raiz/package-lock.json" \
+          --base-digest "$base" --excecoes "$raiz/$EXCECOES"

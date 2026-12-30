@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Teste de fumaça da imagem Docker do site. Uso: scripts/smoke-container.sh <imagem> [porta] [homologacao|producao] [url-publica]
+# Teste de fumaça da imagem Docker do site. Uso: scripts/smoke-container.sh <imagem> [porta] [homologacao|producao] [url-publica] [visiveis|ocultos]
 # Sobe o container com restrições parecidas com as da produção (somente leitura, sem privilégios extras,
 # memória e CPU limitadas; o cache de imagens do Next fica em tmpfs), confere cabeçalhos, redirecionamentos, 404, imagens e usuário, e remove o container.
 # O terceiro argumento diz qual imagem está sendo testada e muda só a verificação de buscadores:
@@ -7,6 +7,8 @@
 #   producao: imagem construída com NEXT_PUBLIC_SITE_INDEXABLE=true; o teste exige o oposto (sem noindex, robots libera e aponta o sitemap).
 # O quarto argumento (opcional) é a URL pública esperada, sem barra final (ex.: https://homolog.toledotech.com.br). Quando dado,
 # confere que o canonical da página inicial e TODAS as URLs do sitemap usam esse endereço e nenhum outro (as NEXT_PUBLIC_* entram no build).
+# O quinto argumento (opcional, padrão "visiveis") diz se os avisos de homologação ("Homologação: ...") devem aparecer em /portfolio e /privacidade.
+# Os avisos são independentes da indexação: a imagem de produção ainda os mostra até haver decisão explícita de escondê-los.
 # As duas imagens são artefatos diferentes (as variáveis NEXT_PUBLIC_* entram no build) e precisam ser testadas separadamente.
 set -euo pipefail
 
@@ -14,6 +16,8 @@ IMAGE="${1:?uso: $0 <imagem> [porta]}"
 PORT="${2:-3999}"
 MODE="${3:-homologacao}"
 URL_BASE="${4:-}"
+NOTICES="${5:-visiveis}"
+case "$NOTICES" in visiveis | ocultos) ;; *) echo "avisos inválidos: '$NOTICES' (use visiveis ou ocultos)" >&2; exit 2 ;; esac
 if [ -n "$URL_BASE" ] && [[ ! "$URL_BASE" =~ ^https://[a-z0-9.-]+$ ]]; then echo "url pública inválida: '$URL_BASE' (use https://dominio, sem barra final)" >&2; exit 2; fi
 case "$MODE" in homologacao | producao) ;; *) echo "modo inválido: '$MODE' (use homologacao ou producao)" >&2; exit 2 ;; esac
 NAME="toledotech-smoke-$$"
@@ -90,6 +94,17 @@ fi
 
 for path in /solucoes /sobre /portfolio /contato /privacidade /portfolio/docvelium /portfolio/tgestchurch /portfolio/toledo-terraplanagem /sitemap.xml; do
   check "GET $path" "$(code "$BASE$path")" "200"
+done
+
+for path in /portfolio /privacidade; do
+  PAGE="$(curl -s "$BASE$path" || true)"
+  if [ "$NOTICES" = "visiveis" ]; then
+    contains "aviso de homologação visível em $path" "$PAGE" "Homologação:"
+  elif [[ "$PAGE" == *"Homologação:"* ]]; then
+    fail "aviso de homologação não deveria aparecer em $path"
+  else
+    ok "sem aviso de homologação em $path"
+  fi
 done
 
 check "projeto inexistente responde 404" "$(code "$BASE/portfolio/nao-existe")" "404"
