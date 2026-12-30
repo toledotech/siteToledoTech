@@ -21,6 +21,8 @@ export function avaliarEnvironment(nome, environment, politicas) {
     const comRevisor = revisores.some((r) => Array.isArray(r.reviewers) && r.reviewers.length >= 1);
     if (!comRevisor) erros.push("sem revisor obrigatório (required_reviewers com ao menos um revisor)");
   }
+  // Administradores não podem contornar as regras de proteção (can_admins_bypass deve ser exatamente false).
+  if (environment.can_admins_bypass !== false) erros.push("administradores podem contornar a proteção (can_admins_bypass deve ser false)");
   const politica = objeto(environment.deployment_branch_policy) ? environment.deployment_branch_policy : null;
   if (politica === null || politica.custom_branch_policies !== true || politica.protected_branches !== false) {
     erros.push("a implantação não está limitada a branches nomeadas (custom_branch_policies deve ser true)");

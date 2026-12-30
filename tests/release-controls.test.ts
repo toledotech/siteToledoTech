@@ -12,6 +12,7 @@ const lib = (l: unknown, t: string, o: string, agora?: Date) => avaliarLiberacao
 
 const protegido = {
   name: "producao",
+  can_admins_bypass: false,
   protection_rules: [{ type: "required_reviewers", reviewers: [{ type: "User" }] }, { type: "branch_policy" }],
   deployment_branch_policy: { protected_branches: false, custom_branch_policies: true },
 };
@@ -29,6 +30,13 @@ test("environment ausente, malformado ou sem proteção reprova (fail-closed)", 
   assert.equal(env("producao", { ...protegido, protection_rules: [{ type: "required_reviewers", reviewers: [] }] }, soMain).ok, false);
   assert.equal(env("producao", { name: "producao" }, soMain).ok, false);
   assert.equal(env("outro", protegido, soMain).ok, false);
+});
+
+test("administradores não podem contornar a proteção", () => {
+  assert.equal(env("producao", { ...protegido, can_admins_bypass: true }, soMain).ok, false);
+  const semCampo: Record<string, unknown> = { ...protegido };
+  delete semCampo.can_admins_bypass;
+  assert.equal(env("producao", semCampo, soMain).ok, false);
 });
 
 test("a implantação precisa estar limitada exatamente à main", () => {
@@ -63,13 +71,19 @@ test("cada requisito da liberação reprova sozinho", () => {
   assert.equal(lib(liberacao, "sem seção de privacidade", "true", hoje).ok, false);
 });
 
-test("o repositório sai bloqueado: nada aprovado e a versão da política ainda é a de homologação", () => {
+test("o repositório sai bloqueado: nada foi aprovado por Fábio, mesmo com a versão da política já revisada", () => {
   const arquivo = JSON.parse(readFileSync(new URL("../security/liberacao-producao.json", import.meta.url), "utf8"));
   const texto = readFileSync(new URL("../src/i18n/messages/pt-BR.ts", import.meta.url), "utf8");
   assert.equal(arquivo.politicaPrivacidade.aprovada, false);
   assert.equal(arquivo.conteudo.aprovada, false);
   assert.equal(arquivo.politicaPrivacidade.aprovadoPor, null);
+  assert.equal(arquivo.conteudo.aprovadoPor, null);
   const r = lib(arquivo, texto, "true", hoje);
   assert.equal(r.ok, false);
-  assert.ok(r.erros.length >= 3);
+  assert.ok(r.erros.some((e) => e.startsWith("politicaPrivacidade")));
+  assert.ok(r.erros.some((e) => e.startsWith("conteudo")));
+  // A linha de versão deixou de ser a de homologação, então o único bloqueio restante é a liberação de Fábio.
+  assert.ok(!r.erros.some((e) => /linha de versão/.test(e)));
+  // Sem esconder os avisos, também reprova.
+  assert.equal(lib({ versao: 1, politicaPrivacidade: aprovado, conteudo: aprovado }, texto, "false", hoje).ok, false);
 });

@@ -2,7 +2,7 @@
 
 Levantamento de **fatos** para a revisão final da política (`src/i18n/messages/pt-BR.ts`, seção `privacy`). Nada aqui altera o texto
 publicado: as propostas abaixo dependem de aprovação de Fábio e, nos pontos jurídicos, da assessoria. Data do levantamento: 30/12/2026,
-sobre a `main` em `f931127`. Sem logs brutos, sem segredos, sem acesso à VPS.
+sobre a `main` em `f931127` (atualizado em 30/12/2026 sobre `1324f97`). Sem logs brutos, sem segredos, sem acesso à VPS.
 
 ## 1. Fatos verificados no código e na imagem (reproduzíveis)
 
@@ -16,35 +16,53 @@ sobre a `main` em `f931127`. Sem logs brutos, sem segredos, sem acesso à VPS.
 | O site não tem login, conta de usuário nem área restrita | estrutura das rotas | Sim |
 | Cabeçalhos: CSP restritiva, HSTS, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` sem câmera, microfone e localização | smoke de produção | Sim |
 
-## 2. Fatos que dependem do operador ou da assessoria (NÃO verificados; não inventados)
+## 2. Situação dos itens de fato (30/12/2026)
 
-| # | Fato necessário | Quem confirma | Por que importa |
+| # | Item | Situação | Fonte |
 |---|---|---|---|
-| P1 | **Logs de acesso do proxy (Traefik/EasyPanel) e do Docker**: registram IP, user-agent e URL? Por quanto tempo ficam? Quem acessa? Há rotação? | Fábio (operador) | O texto diz que "o serviço de hospedagem pode registrar dados técnicos de acesso". A retenção real precisa constar ou ser descrita como "pelo prazo necessário à segurança" |
-| P2 | **Cloudflare à frente do site**: hoje `toledotech.com.br` e `www` respondem por IPs da Cloudflare (proxy ligado, observado por consulta DNS pública em 30/12/2026). **Recomendação do ATLAS: manter o proxy existente, condicionado a TLS seguro (Full strict)**; confirmação final de Fábio | Fábio | Se ligado, a Cloudflare processa o IP e a requisição de todos os visitantes e deve constar entre os fornecedores. Se for "somente DNS", não |
-| P3 | **CONFIRMADO (30/12/2026, ATLAS/Fábio):** o canal de privacidade (`legalEntity.privacyEmail`, em `src/config/site.ts`) é uma conta Gmail, ou seja, o provedor é o Google | Fábio | Quem escreve por e-mail passa pelo Google; o texto só cita o WhatsApp (Meta) como serviço de terceiros |
-| P4 | **CONFIRMADO (30/12/2026, ATLAS/Fábio):** a hospedagem é a VPS própria na HostGator | Fábio | Nome do fornecedor de hospedagem e país de processamento, se a política for citá-los |
-| P5 | **Base legal dos contatos feitos em nome de empresas** | Assessoria jurídica | O texto atual diz que "avaliamos a base legal aplicável a cada caso"; a revisão jurídica aprova ou troca |
-| P6 | **CONFIRMADO e documentado (30/12/2026, ATLAS/Fábio):** procedimento interno de descarte e de resposta a incidentes | Fábio e assessoria | O texto promete eliminar ou anonimizar ao fim do prazo e comunicar incidentes; precisa existir de fato |
-| P7 | **Data de vigência e versão** | Fábio | A linha "Versão em homologação, de 19 de dezembro de 2026" é conteúdo fixo e **não some** com a chave de avisos |
+| P1 | Logs de acesso e retenção | **Configuração confirmada pelo operador:** `TRAEFIK_ACCESSLOG=true` (acesso HTTP registrado no Traefik); driver Docker `json-file`; `max-size=10m` e `max-file=3` nos contêineres `site-homolog`, `easypanel` e `easypanel-traefik`. Rotação por **volume** (até cerca de 30 MB por contêiner), **não** prazo em dias. Nenhum destino alternativo apareceu nas consultas, mas isso **não prova** ausência de outras cópias nem a retenção no proxy da Cloudflare. Nenhum conteúdo de log foi lido | evidência do operador registrada pelo ATLAS |
+| P2 | Cloudflare | **Decidido por Fábio:** manter o proxy atual de `@` e `www`, condicionado a TLS seguro (Full strict, sem rebaixar). Entra como fornecedor na política | decisão de Fábio |
+| P3 | E-mail do canal de privacidade | confirmado: Gmail (Google) | ATLAS/Fábio |
+| P4 | Hospedagem | confirmado: VPS própria na HostGator | ATLAS/Fábio |
+| P5 | Base legal B2B | **minuta editorial aprovada** (legítimo interesse, art. 7º, IX, com avaliação de necessidade e respeito aos direitos). **Não é parecer jurídico**: a validação jurídica segue pendente | aprovação editorial de Fábio |
+| P6 | Descarte e incidentes | confirmado e documentado | ATLAS/Fábio |
+| P7 | Versão e vigência | texto aprovado: "Versão revisada em 30 de dezembro de 2026. Vigente a partir da sua publicação neste site." **Nenhuma data de publicação foi inventada**; se for exigida data certa, ela é definida no momento da publicação | aprovação editorial de Fábio |
 
-Situação em 30/12/2026 (parecer do ATLAS): **P3, P4 e P6 confirmados**; **P1 (logs e retenção), P5 (base legal B2B, validação jurídica) e P7 (vigência real) seguem pendentes**.
-A data de vigência **não é inventada**: o texto final só entra com a data real definida por Fábio.
+## 3. Trocas de texto aplicadas neste PR (aprovação editorial de Fábio, 30/12/2026; NÃO é parecer jurídico)
 
-## 3. Ajustes de texto propostos (NÃO aplicados)
+Cinco trocas pontuais em `src/i18n/messages/pt-BR.ts`, exatamente conforme a minuta do ATLAS; seções, canais oficiais, a regra de 12 meses para contatos, os
+direitos e o texto de segurança foram preservados:
 
-Aplicar só depois de P1 e P5 a P7 resolvidos (P2 a P4 já tratados) e da validação editorial/jurídica. Cada item é uma troca pontual em `pt-BR.ts`; o teste
-`tests/privacy.test.ts` precisa acompanhar (contagem de seções e frases exigidas).
+1. **Base B2B** (seção "Para que usamos e em que base legal"): legítimo interesse (art. 7º, IX) para quem procura em nome de empresa. O parágrafo seguinte sobre publicidade foi mantido (há leve repetição da frase, preservada por fidelidade à minuta).
+2. **Retenção:** "As mensagens que você nos envia pelo WhatsApp ou por e-mail são mantidas apenas enquanto necessárias." A lista de 12 meses, contrato e direitos não mudou, e o texto **não** se aplica à retenção de logs.
+3. **Compartilhamento:** HostGator, Cloudflare, WhatsApp (Meta) e Gmail (Google), com a ressalva de tratamento em outros países.
+4. **Dados técnicos:** registros técnicos de acesso (IP, data e horário, rota, navegador), rotação por volume, obrigação de guarda por prazo específico "deverá ser observada". Sem prazo em dias, sem seis meses, sem afirmar conformidade.
+5. **Versão:** "Versão revisada em 30 de dezembro de 2026. Vigente a partir da sua publicação neste site."
 
-1. **Dados técnicos**: trocar "O serviço de hospedagem pode registrar dados técnicos de acesso, como endereço IP e navegador, para funcionamento e segurança." por uma frase que cite também, **se P2 for sim**, o serviço de rede e proteção (Cloudflare), e informe o prazo de P1.
-2. **Com quem compartilhamos**: acrescentar o provedor de e-mail (P3) e, se P2 for sim, a Cloudflare, mantendo "não comercializa".
-3. **Cookies**: afirmar apenas o que é verdadeiro e verificável: "O site não define cookies." (fato da seção 1). Hoje o texto só nega cookies de publicidade e ferramentas de análise.
-4. **Versão e vigência**: substituir a linha de homologação por "Versão de `<data>`. Vigente a partir de `<data de publicação>`." (P7).
-5. **Chave de avisos x linha de versão (dois controles distintos):** `NEXT_PUBLIC_SITE_HIDE_HOMOLOGATION_NOTICE` esconde só os avisos "Homologação:"; a linha "Versão em homologação…" é texto fixo e só some por edição aprovada (item 4). O fluxo de publicação de produção **exige os dois** e a liberação de Fábio em `security/liberacao-producao.json` (hoje bloqueada). Teste: `tests/release-controls.test.ts`.
-6. **Aviso de revisão (`previewNotice`)**: já some com `NEXT_PUBLIC_SITE_HIDE_HOMOLOGATION_NOTICE=true` (entrada `ocultar_avisos` do fluxo de produção). Ele lista as pendências (hospedagem e fornecedores, situação cadastral, base legal, descarte e incidentes): **só esconder quando todas estiverem resolvidas**.
-7. **Situação cadastral da empresa**: o cartão CNPJ usado é de 18/09/2025; conferir a situação atual antes de publicar (Fábio).
+**O que continua como estava (de propósito):** o aviso "Homologação:" (`previewNotice`) e a chave que o esconde; Basic Auth e `noindex` da homologação; e `security/liberacao-producao.json` com `aprovada: false`, sem aprovação específica de Fábio. O texto do `previewNotice` ainda lista pendências que já foram confirmadas (hospedagem, fornecedores, descarte); ele **não estava na minuta** e não foi alterado: ajustar na etapa de liberação, junto com a remoção do aviso da variante de produção.
 
-## 4. O que NÃO muda
+## 4. Termos públicos dos fornecedores e lacunas (consulta de 30/12/2026; NÃO é parecer jurídico nem declaração de conformidade)
 
-Identidade do responsável, canal de pedidos, prazos de retenção aprovados (12 meses), direitos do titular e a frase "não comercializa". Sem
-novos dados coletados: o site continua sem gravar o formulário (persistir leads exige missão própria).
+Apenas documentos públicos dos fornecedores e a norma da ANPD. Resumos a conferir nas páginas oficiais antes de qualquer afirmação.
+
+| Fornecedor | O que o documento público indica | Lacuna a validar |
+|---|---|---|
+| WhatsApp (Meta) | Os [Termos de Tratamento de Dados do WhatsApp Business](https://whatsapp.com/legal/business-data-processing-terms?lang=pt_BR) (atualizados em 22/08/2025, segundo a consulta) preveem as cláusulas-padrão brasileiras para dados que uma empresa transfere ao WhatsApp | O uso é pelo link `wa.me`, sem conta Business/API: **confirmar se esses termos se aplicam** ao uso feito pela ToledoTech |
+| Google (Gmail) | A página de [frameworks de transferência](https://policies.google.com/privacy/frameworks) cita decisões de adequação, o Data Privacy Framework e cláusulas-padrão "onde exigido"; texto geral do Google, não específico de Gmail | O canal é uma conta Gmail comum: **confirmar quais termos regem** e se há instrumento próprio para transferências sob a LGPD |
+| Cloudflare | O [Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/) cita as cláusulas-padrão da UE e o adendo do Reino Unido; há uma [página sobre a LGPD](https://www.cloudflare.com/trust-hub/brazil-lgpd/) | A consulta **não encontrou** menção às cláusulas-padrão brasileiras no DPA: **confirmar o mecanismo** de transferência aplicável ao Brasil |
+| HostGator | Existe o [adendo para usuários no Brasil](https://www.hostgator.com.br/adendo-usuarios-brasil) e uma [lista de fornecedores](https://www.hostgator.com.br/lista-de-fornecedores); a consulta não trouxe o texto da seção de transferências nem a controladora atual | **Confirmar** a cláusula de transferência internacional e o que se aplica a uma **VPS** (o adendo é de usuários de hospedagem) |
+| Norma (ANPD) | A [Resolução CD/ANPD nº 19/2024](https://www.gov.br/anpd/pt-br/acesso-a-informacao/institucional/atos-normativos/regulamentacoes_anpd/resolucao-cd-anpd-no-19-de-23-de-agosto-de-2024) criou as cláusulas-padrão; o prazo de adequação encerrou em 23/08/2025 (fontes secundárias) | A **ToledoTech responde pelo mecanismo** escolhido: confirmar com a assessoria |
+
+**Guarda legal:** a rotação por volume (10 MB x 3) não demonstra, por si, atendimento a eventual obrigação de guarda de registros de acesso (por exemplo, art. 15 do [Marco Civil](https://planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l12965.htm), se aplicável). **Não se afirma que o prazo de seis meses seja atendido nem dispensado**; a política usa a redação "quando houver obrigação de conservação por prazo específico, ela deverá ser observada".
+
+## 5. Lista curta de dúvidas materiais (para Fábio e a assessoria; nenhuma bloqueia o PR, todas bloqueiam a exposição pública)
+
+1. **Jurídico:** o legítimo interesse (art. 7º, IX) para contatos em nome de empresas está validado? Existe obrigação de guarda dos registros de acesso (art. 15 do Marco Civil) e como a rotação por volume se encaixa?
+2. **Transferências internacionais:** qual mecanismo cobre Cloudflare, HostGator (VPS), Google (Gmail) e WhatsApp (uso por `wa.me`)? A política só diz "podem tratar dados em outros países".
+3. **Redação de transparência** aplicável a esses fornecedores: o texto aprovado é suficiente ou a assessoria pede ajuste?
+4. **Liberação:** quando as respostas acima existirem, Fábio aprova e o `security/liberacao-producao.json` é alterado em commit revisado (hoje `false`).
+
+## 6. O que NÃO muda
+
+Identidade do responsável, canal de pedidos, prazo de 12 meses para contatos, direitos do titular, a frase "não comercializa". O site continua sem gravar o
+formulário (persistir leads exige missão própria).

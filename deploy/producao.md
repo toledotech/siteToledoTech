@@ -6,7 +6,7 @@ marca o que depende de acesso que o repositório não tem. Plano e comandos conf
 
 ## 0. Pré-requisitos (bloqueiam a publicação)
 
-1. **[Fábio]** Criar o environment `producao` no GitHub (Settings → Environments): revisor obrigatório, **branches de implantação só `main`**.
+1. **[Fábio]** ~~Criar o environment `producao`~~ **Criado** (30/12/2026). Conferido por leitura da API do GitHub: revisor obrigatório `toledotech`, *prevent self-review* desmarcado (conta única: aprovação deliberada, não revisão independente), `can_admins_bypass: false`, uma única regra de branch (`main`, zero tags), zero secrets e zero variáveis. A pausa real **ainda não foi exercitada** (nenhuma execução). Requisito original: revisor obrigatório, **branches de implantação só `main`**.
    Sem ele o GitHub cria o environment **sem proteção** e nada pausa. Hoje só existe o `homologacao` (conferido: revisor obrigatório e
    política de branch). O repositório é público, então o recurso está disponível; o ATLAS/VULCAN não criam environments.
    **Fail-closed:** o job `publicar` confere pela API do GitHub, **antes** de baixar o arquivo, entrar no registro ou enviar, que o environment
@@ -38,7 +38,7 @@ Workflow: `.github/workflows/publicar-producao.yml` (só manual, só `main`). En
 4. Registrar do resumo: commit, digest (`sha256:…`), ID da imagem (`identidade.txt`), estado `APROVADA`. Qualquer outro estado
    (`NAO_ENVIADO`, `INCERTO`, `QUARENTENA`, `TAG_FINAL_POSSIVEL`) = **não implantar**.
 5. `ocultar_avisos` só se liga com a aprovação editorial e jurídica da política. **São dois controles distintos:** a chave esconde os
-   avisos "Homologação:", mas a linha "Versão em homologação…" da política é texto fixo e só muda por edição aprovada (ver o
+   avisos "Homologação:", enquanto a linha de versão da política é texto fixo (hoje "Versão revisada em 30 de dezembro de 2026…", sem a palavra homologação; ver o
    levantamento). Para **publicar**, o fluxo exige os dois (chave ligada e versão sem homologação) e a liberação de Fábio; sem isso
    reprova antes do build. O padrão (desligado) serve só para construir e escanear com os avisos visíveis.
 
@@ -175,9 +175,30 @@ Registre só as respostas (PASS/FALHA, versões e a presença ou ausência de `a
 
 ## 8. Intervenções que dependem só de Fábio
 
-1. Criar o environment `producao` com revisor e `main` (seção 0).
+1. ~~Criar o environment `producao`~~ (feito; ver seção 0). Falta exercitar a pausa real na primeira publicação.
 2. Aprovar o environment `homologacao` e depois o `producao` quando o fluxo pausar.
 3. Responder P1 a P7 do levantamento de privacidade e aprovar o texto final (e a assessoria, no que for jurídico).
 4. Criar o serviço no EasyPanel, aplicar e conferir o hardening (seções 2 e 3).
 5. Exportar a zona DNS, confirmar Full (strict), escolher a estratégia de certificado de origem e fazer a virada (seção 4). Go/no-go final.
 6. Verificar a cópia do Gator quando existir (01/01/2027) e anotar o resultado; rotacionar o token de leitura do GHCR em ~28/01/2027.
+
+## 9. Sequência agrupada (ordem de execução; nada disto foi executado)
+
+**A. Atualizar a homologação por digest (Fábio, com autorização):**
+1. Actions → `Publicar imagem de homologação` na `main`: `publicar` ligado, `commit_revisado` = SHA completo; aprovar o environment `homologacao`.
+2. Do resumo, copiar `ghcr.io/toledotech/sitetoledotech@sha256:…` (estado `APROVADA`). Qualquer outro estado: não implantar.
+3. No EasyPanel, no serviço `site-homolog`, trocar a imagem pelo digest; **manter** Basic Auth, `noindex` e avisos. Conferir: `curl -s -o /dev/null -w '%{http_code}\n' https://homolog.toledotech.com.br/` → `401` sem credencial.
+4. Reversão: voltar ao digest `sha256:f491196ccf84b5e08ac149c7df0bcf7fd5f11ed6a499988ae5285c9d76b181e8`.
+
+**B. Imagem definitiva (só depois de a liberação existir em `security/liberacao-producao.json`, por commit revisado):**
+1. Actions → `Imagem de produção` na `main`, `publicar` **desligado**: conferir gate (12 cobertos, 0 não cobertos) e fumaça.
+2. Mesma tela com `publicar` ligado, `ocultar_avisos` ligado e `commit_revisado`; aprovar o environment `producao` (pausa real; a conferência do environment e da liberação roda antes de qualquer envio).
+3. Do resumo: `ghcr.io/toledotech/sitetoledotech@sha256:…`, estado `APROVADA`, tag `prod-<sha>`.
+
+**C. Serviço de produção no EasyPanel (Fábio), em serviço distinto, sem DNS:** imagem pelo digest de B3; sem porta no host; sem Basic Auth;
+`docker service update` da seção 3 (somente leitura, `cap-drop ALL`, `tmpfs` com limite, 512 MiB, 1 CPU); depois
+`bash vh.sh servico NOME_DO_SERVICO`: deve terminar com "Todos os controles obrigatórios passaram" (inclui `NoNewPrivs:1` e digest). Qualquer FALHA: não prosseguir.
+
+**D. Virada DNS (Fábio, janela combinada, go/no-go):** exportar a zona e anotar origens de `@` e `www`; confirmar Full (strict); estratégia de certificado de
+origem da seção 4; vincular `www` ao serviço no EasyPanel; apontar `www`/`@` para a VPS **mantendo o proxy**; regra 301 raiz → `www`; rodar o teste externo da
+seção 4; reversão: restaurar as origens anotadas (sem promessa de tempo).
