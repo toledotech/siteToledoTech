@@ -82,7 +82,7 @@ runs:
           bin="$(set +o pipefail; find "${dirs[@]}" -maxdepth 6 -type f -name trivy -perm -u+x 2>/dev/null | head -n 1)"
         fi
         test -n "$bin" || { echo "executável do Trivy não encontrado" >&2; exit 1; }
-        "$bin" version --format json > "$PASTA/trivy-versao.json"
+        "$bin" version --format json --cache-dir "$GITHUB_WORKSPACE/.cache/trivy" > "$PASTA/trivy-versao.json"
         cat "$PASTA/trivy-versao.json"
     # O veredito NÃO vem do código de saída do Trivy (que pode terminar com sucesso sem relatório útil), e sim da leitura do
     # JSON pelo gate. O passo falha o job quando o gate reprova; nada neste arquivo absorve o erro (sem "|| true", sem
