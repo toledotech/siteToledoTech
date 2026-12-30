@@ -1,0 +1,101 @@
+name: Escanear imagem (vulnerabilidades)
+description: >
+  Escaneia o ARQUIVO (docker save) da imagem já construída com o Trivy, no próprio runner. Não usa registro, não envia a
+  imagem a lugar nenhum e não roda na VPS. Gera o relatório completo (JSON), uma tabela dos achados e um resumo com a
+  identidade da imagem. Com "bloquear" ligado, falha se houver vulnerabilidade CRITICAL ou HIGH (inclusive sem correção
+  disponível) ou se o resultado não puder ser produzido: resultado ausente é falha, nunca aprovação.
+
+inputs:
+  arquivo:
+    description: Caminho do arquivo .tar da imagem (docker save)
+    required: true
+  rotulo:
+    description: Nome curto da imagem para o resumo (ex.: producao)
+    required: true
+  bloquear:
+    description: "true = falha com CRITICAL/HIGH; false = só relata"
+    required: false
+    default: "true"
+  pasta-relatorio:
+    description: Pasta (dentro de RUNNER_TEMP) onde gravar os relatórios
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Preparar a pasta dos relatórios
+      shell: bash
+      env:
+        PASTA: ${{ runner.temp }}/${{ inputs.pasta-relatorio }}
+      run: mkdir -p "$PASTA"
+    # Ação fixada pelo SHA do commit da release v0.36.0 (tag assinada e release imutável). A versão do Trivy também é fixa.
+    # Para atualizar: conferir a release no repositório oficial, trocar o SHA, a versão e os comentários.
+    - name: Relatório completo (todas as severidades, não bloqueia)
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      with:
+        input: ${{ inputs.arquivo }}
+        version: v0.77.0
+        scanners: vuln
+        format: json
+        output: ${{ runner.temp }}/${{ inputs.pasta-relatorio }}/trivy-completo.json
+        exit-code: "0"
+        hide-progress: "true"
+        cache: "false"
+    - name: Bloqueio por CRITICAL e HIGH
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      with:
+        input: ${{ inputs.arquivo }}
+        version: v0.77.0
+        scanners: vuln
+        format: table
+        output: ${{ runner.temp }}/${{ inputs.pasta-relatorio }}/trivy-critico-alto.txt
+        severity: CRITICAL,HIGH
+        ignore-unfixed: "false"
+        exit-code: ${{ inputs.bloquear == 'true' && '1' || '0' }}
+        hide-progress: "true"
+        cache: "false"
+        skip-setup-trivy: "true"
+    - name: Resumo (identidade da imagem, scanner e contagem por severidade)
+      if: always()
+      shell: bash
+      env:
+        ARQUIVO: ${{ inputs.arquivo }}
+        ROTULO: ${{ inputs.rotulo }}
+        BLOQUEAR: ${{ inputs.bloquear }}
+        PASTA: ${{ runner.temp }}/${{ inputs.pasta-relatorio }}
+      run: |
+        set -uo pipefail
+        json="$PASTA/trivy-completo.json"
+        {
+          echo "### Análise de vulnerabilidades: imagem $ROTULO"
+          if [ ! -s "$json" ]; then
+            echo "- **RESULTADO AUSENTE: o relatório não foi gerado. Tratar como REPROVADO.**"
+            exit 0
+          fi
+          echo "- Arquivo da imagem (sha256 do tar): \`$(sha256sum "$ARQUIVO" | cut -d' ' -f1)\`"
+          # ID da imagem = digest da configuração (identifica o conteúdo; o digest do manifesto só existe depois do envio).
+          echo "- ID da imagem (digest da configuração): \`$(tar -xOf "$ARQUIVO" manifest.json | jq -r '.[0].Config' | sed -E 's#^blobs/sha256/##; s#\.json$##; s#^#sha256:#')\`"
+          echo "- Scanner: Trivy $(trivy --version 2>/dev/null | head -1 | sed 's/Version: //') (ação v0.36.0 fixada por SHA)"
+          echo "- Data da análise: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "- Contagem por severidade (todas as vulnerabilidades, com ou sem correção):"
+          for sev in CRITICAL HIGH MEDIUM LOW UNKNOWN; do
+            total="$(jq "[.Results[]?.Vulnerabilities[]? | select(.Severity==\"$sev\")] | length" "$json")"
+            fixavel="$(jq "[.Results[]?.Vulnerabilities[]? | select(.Severity==\"$sev\" and (.FixedVersion // \"\") != \"\")] | length" "$json")"
+            echo "  - $sev: $total (com correção disponível: $fixavel)"
+          done
+          echo "- Base do sistema: $(jq -r '.Metadata.OS | "\(.Family) \(.Name)"' "$json" 2>/dev/null)"
+          if [ "$BLOQUEAR" = "true" ]; then
+            echo "- Política: CRITICAL ou HIGH bloqueia (inclusive sem correção). Exceção só por decisão explícita de Fábio e do ATLAS, registrada no Notion; nada é ocultado."
+          else
+            echo "- Modo informativo (não bloqueia). O bloqueio fica no fluxo manual de produção."
+          fi
+          if [ -s "$PASTA/trivy-critico-alto.txt" ]; then
+            echo ""
+            echo "<details><summary>CRITICAL e HIGH</summary>"
+            echo ""
+            echo '```'
+            head -c 20000 "$PASTA/trivy-critico-alto.txt"
+            echo '```'
+            echo "</details>"
+          fi
+        } >> "$GITHUB_STEP_SUMMARY"
