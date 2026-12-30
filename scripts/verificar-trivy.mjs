@@ -8,7 +8,7 @@
 //   - (CLI) a base de vulnerabilidades do Trivy está documentada, é do mesmo Trivy e está atualizada;
 //   - (CLI) o scan cobriu o app Node: há resultado node-pkg com o "next" na versão do package-lock.json;
 //   - se o bloqueio estiver ligado: não há CRITICAL ou HIGH (com ou sem correção) que não esteja coberto por uma
-//     exceção EFETIVA. Exceção efetiva = aprovada por Fábio, revisada pelo ATLAS, dentro da validade (máx. 30 dias),
+//     exceção EFETIVA. Exceção efetiva = aprovada por Fábio, revisada pelo ATLAS, dentro da validade (máx. 30 dias de calendário, contando o dia do aceite),
 //     do mesmo CVE + pacote + versão + severidade + arquitetura + base (digest e SO), e sem correção disponível.
 // Exceção pendente, vencida, malformada, sem evidência ou de outra base NUNCA desbloqueia: o achado continua bloqueando.
 // Não há "ignore-unfixed" global nem exceção embutida. O relatório bruto do Trivy não é filtrado nem alterado.
@@ -29,7 +29,12 @@ const RESPONSAVEL = "Fábio";
 const ehTextoNaoVazio = (v) => typeof v === "string" && v.trim() !== "";
 const ehObjeto = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const dataValida = (v) => typeof v === "string" && v !== "" && !Number.isNaN(Date.parse(v));
-const diaValido = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
+// Dia de calendário real (AAAA-MM-DD): rejeita 2026-02-30, 2026-13-01 etc. (confere ida e volta, sem depender do analisador de datas).
+const diaValido = (v) => {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+};
 const paraMs = (dia) => Date.parse(`${dia}T00:00:00Z`);
 const hojeEmDia = (agora) => agora.toISOString().slice(0, 10);
 
@@ -76,18 +81,25 @@ export function validarExcecoes(texto, agora = new Date()) {
     if (!ehObjeto(ap) || (ap.situacao !== "pendente" && ap.situacao !== "aprovada")) {
       falha("aprovacao.situacao deve ser pendente ou aprovada");
     } else if (ap.situacao === "pendente") {
-      if (ap.aprovadoPor !== null || ap.aprovadoEm !== null || ap.revisaoAtlasEm !== null || ap.expiraEm !== null) {
-        falha("exceção pendente não pode ter aprovador, datas de aprovação ou validade preenchidos");
+      if (ap.aprovadoPor !== null || ap.aprovadoEm !== null || ap.revisaoAtlasEm !== null || ap.expiraEm !== null || (ap.condicoes ?? null) !== null) {
+        falha("exceção pendente não pode ter aprovador, datas de aprovação, validade ou condições preenchidos");
       }
     } else {
       if (ap.aprovadoPor !== RESPONSAVEL) falha(`aprovação deve ser de ${RESPONSAVEL}`);
-      if (!diaValido(ap.aprovadoEm) || !diaValido(ap.revisaoAtlasEm) || !diaValido(ap.expiraEm)) {
-        falha("datas de aprovação, revisão do ATLAS e validade são obrigatórias (AAAA-MM-DD)");
+      if (!ehTextoNaoVazio(ap.condicoes) || ap.condicoes.trim().length < 20) falha("condições do aceite ausentes (ex.: hardening efetivo antes da exposição)");
+      if (!diaValido(ap.aprovadoEm) || !diaValido(ap.revisaoAtlasEm) || !diaValido(ap.expiraEm) || !diaValido(e.criadoEm)) {
+        falha("datas inválidas: criadoEm, revisaoAtlasEm, aprovadoEm e expiraEm devem ser dias reais do calendário (AAAA-MM-DD)");
       } else {
+        // Cronologia: proposta -> revisão do ATLAS -> aceite; nada no futuro; validade conta o dia do aceite (inclusivo).
+        if (e.criadoEm > ap.revisaoAtlasEm) falha("revisão do ATLAS anterior à proposta");
+        if (ap.revisaoAtlasEm > ap.aprovadoEm) falha("aceite anterior à revisão do ATLAS");
+        if (ap.revisaoAtlasEm > hoje) falha("revisão do ATLAS no futuro");
         if (ap.aprovadoEm > hoje) falha("aprovada no futuro");
-        if (ap.expiraEm < hoje) falha(`VENCIDA em ${ap.expiraEm}`);
-        if ((paraMs(ap.expiraEm) - paraMs(ap.aprovadoEm)) / DIA_MS > VALIDADE_MAXIMA_DIAS) falha(`validade acima de ${VALIDADE_MAXIMA_DIAS} dias`);
         if (ap.expiraEm < ap.aprovadoEm) falha("validade anterior à aprovação");
+        if ((paraMs(ap.expiraEm) - paraMs(ap.aprovadoEm)) / DIA_MS + 1 > VALIDADE_MAXIMA_DIAS) {
+          falha(`validade acima de ${VALIDADE_MAXIMA_DIAS} dias (contando o dia do aceite)`);
+        }
+        if (ap.expiraEm < hoje) falha(`VENCIDA em ${ap.expiraEm}`);
       }
     }
     const chave = [e.cve, e.pacote, e.versao, e.arquitetura, e.baseImagem].join("|");
