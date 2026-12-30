@@ -148,14 +148,14 @@ echo | openssl s_client -connect www.toledotech.com.br:443 -servername www.toled
 | Imagem reprovada ou em estado incerto | não implantar; manter a quarentena; decisão de uma pessoa sobre o registro | — |
 | Tudo | remover só o `site-producao`; homologação e site anterior não são afetados | — |
 
-Digests de referência: homologação em uso `sha256:f491196ccf84b5e08ac149c7df0bcf7fd5f11ed6a499988ae5285c9d76b181e8` (imagem anterior às mudanças desta
-etapa; **não** é a de produção).
+Digests de referência (homologação; **nenhum é a imagem de produção**): em uso `sha256:aff4f8c37eedf3a0952c8e26809f8432e4a78c14849cade13ffe0542031b76b6` (main `20623be`, implantada em 30/12/2026);
+anterior, para reverter a homologação, `sha256:f491196ccf84b5e08ac149c7df0bcf7fd5f11ed6a499988ae5285c9d76b181e8`. O digest de produção só existe depois do passo B.
 
 ## 6. Atualização protegida da homologação
 
 Para a homologação ficar na mesma versão do conteúdo e do hardening: **[Fábio]** executar `publicar-homologacao.yml` na `main` com
 `publicar` ligado e o commit completo, aprovar o environment `homologacao`, e só então trocar a imagem do serviço `homolog` pelo
-digest novo, **mantendo** Basic Auth, `noindex` e os avisos. Reversão: voltar ao digest `sha256:f491196c…` acima.
+digest novo, **mantendo** Basic Auth, `noindex` e os avisos. Reversão: voltar ao digest anterior da seção 5. (A homologação já está no digest atual da seção 5; repita este passo só se a `main` mudar.)
 
 ## 7. Comandos de leitura para o operador (um bloco, nada altera)
 
@@ -188,7 +188,7 @@ Registre só as respostas (PASS/FALHA, versões e a presença ou ausência de `a
 1. Actions → `Publicar imagem de homologação` na `main`: `publicar` ligado, `commit_revisado` = SHA completo; aprovar o environment `homologacao`.
 2. Do resumo, copiar `ghcr.io/toledotech/sitetoledotech@sha256:…` (estado `APROVADA`). Qualquer outro estado: não implantar.
 3. No EasyPanel, no serviço `site-homolog`, trocar a imagem pelo digest; **manter** Basic Auth, `noindex` e avisos. Conferir: `curl -s -o /dev/null -w '%{http_code}\n' https://homolog.toledotech.com.br/` → `401` sem credencial.
-4. Reversão: voltar ao digest `sha256:f491196ccf84b5e08ac149c7df0bcf7fd5f11ed6a499988ae5285c9d76b181e8`.
+4. Reversão: voltar ao digest anterior da seção 5 (`sha256:f491196c…`); o atual é `sha256:aff4f8c3…`.
 
 **B. Imagem definitiva (só depois de a liberação existir em `security/liberacao-producao.json`, por commit revisado):**
 1. Actions → `Imagem de produção` na `main`, `publicar` **desligado**: conferir gate (12 cobertos, 0 não cobertos) e fumaça.
@@ -209,13 +209,25 @@ Conferido localmente apenas o seguinte: o CLI do Docker (28.x) aceita `docker se
 (`type=tmpfs`, `tmpfs-size`, `tmpfs-mode`), `--limit-memory`, `--limit-cpu` e `--rollback`, e **não** tem `--security-opt` (por isso o `NoNewPrivs:1` vem do
 `setpriv` da imagem). **Não** foi testado contra o Swarm da VPS.
 
+### 10.1 Isolamento antes do hardening (obrigatório)
+
+O serviço de produção **não pode** ser alcançável antes do hardening aprovado e do go/no-go. No EasyPanel, ao criar o serviço:
+
+- **Nenhum domínio**: nem `toledotech.com.br`/`www`, nem o domínio automático `*.easypanel.host`, nem qualquer outro. Remova qualquer domínio que o EasyPanel
+  gere por padrão e confira na aba de domínios que a lista está vazia.
+- **Nenhuma porta publicada** no host e nenhuma rota do Traefik para o serviço (sem labels de roteamento).
+- Conferir de fora que não há rota: o nome do serviço não resolve publicamente e o IP da VPS não serve o site por `Host` desconhecido.
+- **Se o isolamento de todas as rotas não puder ser garantido**, manter a autenticação provisória (Basic Auth no Traefik, a mesma da homologação) **até** o
+  hardening ser aprovado e o go/no-go; só então remover a autenticação, como parte da virada (seção 9-D), nunca antes.
+
+### 10.2 Criação e hardening
+
 ```bash
-# 1) [Fábio] No EasyPanel: criar o serviço "site-producao" (App, imagem pelo digest de B3, sem porta no host, sem Basic Auth, 1 réplica).
+# 1) [Fábio] No EasyPanel: criar o serviço "site-producao" (App, imagem pelo digest de B3, 1 réplica), com o isolamento da seção 10.1.
 #    O nome real do serviço Swarm aparece em:  docker service ls --format '{{.Name}}  {{.Image}}'
 SVC="<nome exato do serviço de produção>"
-IMG="ghcr.io/toledotech/sitetoledotech@sha256:<digest do resumo do fluxo>"
 
-# 2) Estado de partida (leitura) e referência para reversão:
+# 2) Estado de partida (leitura): anote a imagem e a especificação atuais antes de mexer.
 docker service inspect "$SVC" --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}'
 
 # 3) Hardening (ALTERA somente o serviço de produção; nunca a homologação):
@@ -228,11 +240,21 @@ docker service update \
 
 # 4) Verificação (leitura): deve terminar com "Todos os controles obrigatórios passaram" (NoNewPrivs:1, digest, tmpfs com limite, sem porta).
 bash vh.sh servico "$SVC"
+```
 
-# 5) Reversão (um passo): volta à especificação anterior do serviço. O EasyPanel pode regravar a especificação num novo deploy:
-#    repetir os passos 3 e 4 depois de cada deploy.
+O EasyPanel pode regravar a especificação num novo deploy: repetir os passos 3 e 4 depois de cada deploy. Se o passo 3 for desfeito ou o passo 4 falhar,
+**parar** (não expor ao público): decisão do ATLAS e de Fábio. Alternativa fora do EasyPanel (compose do Docker com `read_only`, `cap_drop`, `security_opt`)
+exige decisão própria de infraestrutura.
+
+### 10.3 Reversão (bloco SEPARADO e CONDICIONAL; não executar junto do hardening)
+
+Use **somente** se o passo 3 deixar o serviço indisponível e houver decisão de reverter. **Atenção:** `--rollback` restaura a especificação anterior e por isso
+**pode remover as proteções do hardening** (somente leitura, `cap-drop`, `tmpfs`, limites). Executar isolado, com o serviço ainda sem rota pública, e refazer o
+hardening antes de qualquer exposição.
+
+```bash
+# CONDICIONAL: só com decisão de reverter; nunca como continuação automática do bloco 10.2.
 docker service update --rollback "$SVC"
 ```
 
-Se o passo 3 for desfeito pelo EasyPanel ou o passo 4 falhar, **parar** (não expor ao público): decisão do ATLAS e de Fábio. Alternativa fora do EasyPanel
-(compose do Docker com `read_only`, `cap_drop`, `security_opt`) exige decisão própria de infraestrutura.
+Para trocar a imagem por defeito da própria imagem (e não do hardening), use a troca de digest da seção 5, não este comando.

@@ -71,19 +71,21 @@ test("cada requisito da liberação reprova sozinho", () => {
   assert.equal(lib(liberacao, "sem seção de privacidade", "true", hoje).ok, false);
 });
 
-test("o repositório sai bloqueado: nada foi aprovado por Fábio, mesmo com a versão da política já revisada", () => {
+test("o repositório registra a aprovação de Fábio de 30/12/2026 e as guardas continuam reprovando o que faltar", () => {
   const arquivo = JSON.parse(readFileSync(new URL("../security/liberacao-producao.json", import.meta.url), "utf8"));
   const texto = readFileSync(new URL("../src/i18n/messages/pt-BR.ts", import.meta.url), "utf8");
-  assert.equal(arquivo.politicaPrivacidade.aprovada, false);
-  assert.equal(arquivo.conteudo.aprovada, false);
-  assert.equal(arquivo.politicaPrivacidade.aprovadoPor, null);
-  assert.equal(arquivo.conteudo.aprovadoPor, null);
-  const r = lib(arquivo, texto, "true", hoje);
-  assert.equal(r.ok, false);
-  assert.ok(r.erros.some((e) => e.startsWith("politicaPrivacidade")));
-  assert.ok(r.erros.some((e) => e.startsWith("conteudo")));
-  // A linha de versão deixou de ser a de homologação, então o único bloqueio restante é a liberação de Fábio.
-  assert.ok(!r.erros.some((e) => /linha de versão/.test(e)));
-  // Sem esconder os avisos, também reprova.
-  assert.equal(lib({ versao: 1, politicaPrivacidade: aprovado, conteudo: aprovado }, texto, "false", hoje).ok, false);
+  for (const bloco of [arquivo.politicaPrivacidade, arquivo.conteudo]) {
+    assert.deepEqual(bloco, { aprovada: true, aprovadoPor: "Fábio", aprovadoEm: "2026-12-30" });
+  }
+  const dia = new Date("2026-12-30T12:00:00Z");
+  assert.deepEqual(lib(arquivo, texto, "true", dia), { ok: true, erros: [] });
+  // Sem esconder os avisos, reprova.
+  assert.equal(lib(arquivo, texto, "false", dia).ok, false);
+  // Antes da data de aprovação (data futura), reprova.
+  assert.equal(lib(arquivo, texto, "true", new Date("2026-12-29T12:00:00Z")).ok, false);
+  // Cada bloco desligado reprova sozinho, e a guarda não foi afrouxada.
+  assert.equal(lib({ ...arquivo, conteudo: { ...arquivo.conteudo, aprovada: false } }, texto, "true", dia).ok, false);
+  assert.equal(lib({ ...arquivo, politicaPrivacidade: { ...arquivo.politicaPrivacidade, aprovadoPor: null } }, texto, "true", dia).ok, false);
+  // A linha de versão da política não é a de homologação.
+  assert.ok(!lib(arquivo, texto, "true", dia).erros.some((e) => /linha de versão/.test(e)));
 });

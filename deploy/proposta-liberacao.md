@@ -1,31 +1,24 @@
-# Proposta de liberação para produção (NÃO aplicada)
+# Liberação para produção: aplicada em 30/12/2026
 
-Pronta para quando a validação jurídica e a aprovação específica de Fábio existirem. **Nada abaixo foi aplicado:**
-`security/liberacao-producao.json` continua com `aprovada: false` e a política continua com o aviso de homologação. Aplicar só em um commit
-revisado, por decisão expressa de Fábio, e **sem** inventar data nem afirmar validação jurídica que não aconteceu.
+**Estado:** Fábio respondeu "sim" em 30/12/2026 à pergunta expressa de aprovar a versão atual da política de privacidade e do conteúdo para produção,
+após o retorno favorável do advogado sobre os três pontos materiais (legítimo interesse nos contatos B2B, eventual guarda de registros de acesso e
+transferências internacionais). É confirmação do titular sobre orientação jurídica recebida; **o parecer não foi inspecionado** pelo ATLAS nem pelo VULCAN, e este
+repositório não declara conformidade nem validação jurídica.
 
-## 1. Alteração pontual da liberação (um commit)
+## 1. O que foi registrado
 
-`security/liberacao-producao.json`, trocando apenas os dois blocos (o valor de `aprovadoEm` é o dia real da aprovação de Fábio, formato `AAAA-MM-DD`):
+- `security/liberacao-producao.json`: `politicaPrivacidade` e `conteudo` com `aprovada: true`, `aprovadoPor: "Fábio"`, `aprovadoEm: "2026-12-30"`.
+  A `observacao` e as guardas (`scripts/verificar-liberacao.mjs`) ficaram como estavam.
+- `previewNotice` da política (`src/i18n/messages/pt-BR.ts`): "Homologação: ambiente de testes. Este texto passou por revisão e só vale a partir da publicação do site."
+  Mantém o prefixo "Homologação:" (o teste e o smoke exigem) e já não lista pendências resolvidas. Na imagem de produção o aviso fica escondido por `ocultar_avisos`.
+- Redundância removida: a frase sobre publicidade não solicitada aparecia duas vezes na seção de contatos; ficou uma só, com o mesmo sentido.
+- Vigência: continua "a partir da sua publicação neste site". Se for exigida data certa, trocar pela data efetiva **no dia da publicação**, não antes.
 
-```diff
--  "politicaPrivacidade": { "aprovada": false, "aprovadoPor": null, "aprovadoEm": null },
--  "conteudo": { "aprovada": false, "aprovadoPor": null, "aprovadoEm": null },
-+  "politicaPrivacidade": { "aprovada": true, "aprovadoPor": "Fábio", "aprovadoEm": "<AAAA-MM-DD da aprovação>" },
-+  "conteudo": { "aprovada": true, "aprovadoPor": "Fábio", "aprovadoEm": "<AAAA-MM-DD da aprovação>" },
-```
+## 2. O que esta aprovação NÃO é
 
-Não alterar `observacao`. O fluxo (`scripts/verificar-liberacao.mjs`) rejeita data futura, data inválida e aprovador diferente de "Fábio".
+Aprovação de conteúdo, não autorização de corte de domínio, merge, publicação de imagem, serviço ou DNS. Cada um continua com a autorização própria.
 
-## 2. Textos residuais a ajustar nessa mesma ocasião (propostas)
+## 3. Ordem restante
 
-1. **`previewNotice`** (`src/i18n/messages/pt-BR.ts`): hoje lista como pendentes itens já confirmados (hospedagem, fornecedores, descarte, incidentes). Proposta, mantendo o prefixo "Homologação:" (que o teste e o smoke exigem):
-   > "Homologação: texto em revisão pela equipe e, quando necessário, por advogado, antes da publicação. Ainda dependem de confirmação a validação jurídica da base legal dos contatos feitos em nome de empresas, da eventual guarda de registros de acesso e das transferências internacionais, e a situação cadastral atual da empresa."
-
-   O aviso continua escondido na imagem de produção pela chave `ocultar_avisos`; este texto só aparece na homologação.
-2. **Versão da política**: já é "Versão revisada em 30 de dezembro de 2026. Vigente a partir da sua publicação neste site." Se o jurídico pedir **data certa**, trocar "a partir da sua publicação neste site" pela data efetiva no dia da publicação. Não antecipar.
-3. **README** (`Pendências antes de publicar`, item "Política de privacidade"): atualizar para o que restar pendente.
-4. Os testes `tests/privacy.test.ts` e `tests/release-controls.test.ts` acompanham qualquer troca (hoje fixam o texto atual e que a liberação está bloqueada).
-
-## 3. Ordem
-Validação jurídica → aprovação de Fábio → commit da liberação e dos textos → merge (autorização) → `Imagem de produção` com `publicar` desligado → com `publicar` e `ocultar_avisos` ligados e aprovação do environment `producao`.
+Auditoria do ATLAS → merge do PR #12 (autorização) → `Imagem de produção` com `publicar` desligado → com `publicar`, `ocultar_avisos` e `commit_revisado`, aprovando o environment `producao` →
+serviço isolado e hardening (`deploy/producao.md` seção 10) → go/no-go e virada de DNS.
