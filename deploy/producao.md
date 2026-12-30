@@ -202,3 +202,37 @@ Registre só as respostas (PASS/FALHA, versões e a presença ou ausência de `a
 **D. Virada DNS (Fábio, janela combinada, go/no-go):** exportar a zona e anotar origens de `@` e `www`; confirmar Full (strict); estratégia de certificado de
 origem da seção 4; vincular `www` ao serviço no EasyPanel; apontar `www`/`@` para a VPS **mantendo o proxy**; regra 301 raiz → `www`; rodar o teste externo da
 seção 4; reversão: restaurar as origens anotadas (sem promessa de tempo).
+
+## 10. Comandos exatos do serviço distinto de produção (preparados; NADA executado)
+
+Conferido localmente apenas o seguinte: o CLI do Docker (28.x) aceita `docker service update` com `--read-only`, `--cap-drop`, `--mount-add`
+(`type=tmpfs`, `tmpfs-size`, `tmpfs-mode`), `--limit-memory`, `--limit-cpu` e `--rollback`, e **não** tem `--security-opt` (por isso o `NoNewPrivs:1` vem do
+`setpriv` da imagem). **Não** foi testado contra o Swarm da VPS.
+
+```bash
+# 1) [Fábio] No EasyPanel: criar o serviço "site-producao" (App, imagem pelo digest de B3, sem porta no host, sem Basic Auth, 1 réplica).
+#    O nome real do serviço Swarm aparece em:  docker service ls --format '{{.Name}}  {{.Image}}'
+SVC="<nome exato do serviço de produção>"
+IMG="ghcr.io/toledotech/sitetoledotech@sha256:<digest do resumo do fluxo>"
+
+# 2) Estado de partida (leitura) e referência para reversão:
+docker service inspect "$SVC" --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}'
+
+# 3) Hardening (ALTERA somente o serviço de produção; nunca a homologação):
+docker service update \
+  --read-only --cap-drop ALL \
+  --mount-add type=tmpfs,destination=/tmp,tmpfs-size=64m,tmpfs-mode=1777 \
+  --mount-add type=tmpfs,destination=/app/.next/cache,tmpfs-size=128m,tmpfs-mode=1777 \
+  --limit-memory 512m --limit-cpu 1 --reserve-memory 128m \
+  "$SVC"
+
+# 4) Verificação (leitura): deve terminar com "Todos os controles obrigatórios passaram" (NoNewPrivs:1, digest, tmpfs com limite, sem porta).
+bash vh.sh servico "$SVC"
+
+# 5) Reversão (um passo): volta à especificação anterior do serviço. O EasyPanel pode regravar a especificação num novo deploy:
+#    repetir os passos 3 e 4 depois de cada deploy.
+docker service update --rollback "$SVC"
+```
+
+Se o passo 3 for desfeito pelo EasyPanel ou o passo 4 falhar, **parar** (não expor ao público): decisão do ATLAS e de Fábio. Alternativa fora do EasyPanel
+(compose do Docker com `read_only`, `cap_drop`, `security_opt`) exige decisão própria de infraestrutura.
