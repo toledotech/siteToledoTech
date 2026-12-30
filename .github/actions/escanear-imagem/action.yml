@@ -10,7 +10,7 @@ inputs:
     description: Caminho do arquivo .tar da imagem (docker save)
     required: true
   rotulo:
-    description: Nome curto da imagem para o resumo (ex.: producao)
+    description: "Nome curto da imagem para o resumo (por exemplo, producao)"
     required: true
   bloquear:
     description: "true = falha com CRITICAL/HIGH; false = só relata"
