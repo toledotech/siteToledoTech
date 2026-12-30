@@ -90,3 +90,9 @@ por até 4 horas). Preferir nomes de arquivo versionados nas imagens ou invalida
 - O fluxo de produção só roda na `main`; no PR, o scan de produção é informativo e o gate valida o relatório.
 - O gate não prova a configuração do runtime real: a verificação do hardening está em `security/verificacao-hardening.md`.
 - Na promoção, exigir build com a base fixada, sem override do `NODE_IMAGE`, na mesma execução do scan, com hash e identidade do tar aprovado.
+
+## Outros documentos desta pasta e do plano de produção
+
+- `verificacao-hardening.md` e `../scripts/verificar-hardening.sh`: conferência somente leitura do hardening efetivo (condição das exceções).
+- `privacidade-levantamento.md`: fatos técnicos verificados e pendências do operador para a política de privacidade.
+- `../deploy/producao.md`: promoção, implantação no EasyPanel, DNS/TLS e reversão (preparado, nada executado).

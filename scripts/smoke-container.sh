@@ -24,7 +24,7 @@ NAME="toledotech-smoke-$$"
 BASE="http://127.0.0.1:${PORT}"
 FAILS=0
 
-cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
+cleanup() { docker rm -f "$NAME" "${NAME}-sem-opcao" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
 ok() { echo "ok   - $1"; }
@@ -122,6 +122,21 @@ check "otimizador de imagens responde 200" "$(code "$BASE$IMG_URL")" "200"
 contains "otimizador devolve imagem" "$(header "$BASE$IMG_URL" content-type)" "image/"
 
 check "processo roda sem privilégios (uid)" "$(docker exec "$NAME" id -u)" "1000"
+# Hardening efetivo do processo principal (PID 1): sem capacidades e sem escalonamento de privilégios.
+check "PID 1 sem capacidades efetivas" "$(docker exec "$NAME" sh -c 'grep ^CapEff /proc/1/status | tr -d "[:space:]"')" "CapEff:0000000000000000"
+check "PID 1 sem capacidades no conjunto limite" "$(docker exec "$NAME" sh -c 'grep ^CapBnd /proc/1/status | tr -d "[:space:]"')" "CapBnd:0000000000000000"
+check "PID 1 com no-new-privileges" "$(docker exec "$NAME" sh -c 'grep ^NoNewPrivs /proc/1/status | tr -d "[:space:]"')" "NoNewPrivs:1"
+check "imagem sem arquivos setuid/setgid" "$(docker exec "$NAME" find / -xdev -type f -perm /6000 2>/dev/null | wc -l | tr -d '[:space:]')" "0"
+# Sem a opção do runtime (como num serviço Swarm), o no_new_privs vem do próprio comando de inicialização da imagem (setpriv).
+NAME2="${NAME}-sem-opcao"
+docker run -d --name "$NAME2" --read-only --tmpfs /tmp --tmpfs /app/.next/cache:uid=1000,gid=1000 --cap-drop ALL \
+  --memory 512m --cpus 1 "$IMAGE" >/dev/null
+for _ in $(seq 1 20); do docker exec "$NAME2" cat /proc/1/status >/dev/null 2>&1 && break; sleep 1; done
+check "sem --security-opt: PID 1 com NoNewPrivs:1 pela própria imagem" "$(docker exec "$NAME2" sh -c 'grep ^NoNewPrivs /proc/1/status | tr -d "[:space:]"')" "NoNewPrivs:1"
+check "sem --security-opt: PID 1 é o node" "$(docker exec "$NAME2" readlink /proc/1/exe)" "/usr/local/bin/node"
+check "sem --security-opt: processo sem privilégios (uid)" "$(docker exec "$NAME2" id -u)" "1000"
+docker rm -f "$NAME2" >/dev/null 2>&1 || true
+check "PID 1 é o executável do node (o Next troca o título do processo)" "$(docker exec "$NAME" readlink /proc/1/exe)" "/usr/local/bin/node"
 for _ in $(seq 1 30); do
   STATUS="$(docker inspect -f '{{.State.Health.Status}}' "$NAME")"
   [ "$STATUS" = "healthy" ] && break

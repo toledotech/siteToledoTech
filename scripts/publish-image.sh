@@ -138,7 +138,8 @@ publish() {
   arch="$(docker image inspect --format '{{.Architecture}}' "$repo@$DIGEST")"
   [ "$os/$arch" = "linux/amd64" ] || { echo "FALHA: plataforma $os/$arch (esperada linux/amd64)" >&2; exit 1; }
 
-  bash "$(dirname "$0")/smoke-container.sh" "$repo@$DIGEST" "$port" homologacao "${SITE_URL_ESPERADA:-}"
+  # Modo e avisos do teste de fumaça: o padrão é o da homologação; a produção os define pelo ambiente (SMOKE_MODE, SMOKE_NOTICES).
+  bash "$(dirname "$0")/smoke-container.sh" "$repo@$DIGEST" "$port" "${SMOKE_MODE:-homologacao}" "${SITE_URL_ESPERADA:-}" "${SMOKE_NOTICES:-visiveis}"
 
   # Tudo conferido: só agora a tag final passa a apontar para o mesmo digest.
   docker tag "$repo@$DIGEST" "$repo:$ftag"

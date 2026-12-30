@@ -40,9 +40,14 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 # Remove npm, npx, corepack e yarn da imagem final: o site roda com `node server.js` e não usa gerenciador de pacotes em execução.
 # Eles vêm na imagem base do Node e trazem dependências próprias (ex.: tar) com vulnerabilidades HIGH que o site nunca executa;
 # tirá-los reduz a superfície e o ruído do scan. As dependências do site (já compiladas no standalone) não mudam.
+# Também remove os bits setuid/setgid de todos os arquivos (su, mount, passwd etc.): o site roda sem privilégios e não precisa deles.
+# Defesa adicional: o `no-new-privileges` NÃO depende do orquestrador. O processo inicia por `setpriv --no-new-privs` (util-linux, já
+# presente na base fixada; nenhum pacote novo), que liga o no_new_privs do kernel e faz exec do node: o PID 1 continua sendo o node, com
+# NoNewPrivs:1 mesmo quando o runtime não aplica `--security-opt no-new-privileges` (o Docker Swarm não oferece essa opção em serviços).
 RUN mkdir -p /app/.next/cache && chown -R node:node /app \
     && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
-              /opt/yarn-v* /usr/local/bin/yarn /usr/local/bin/yarnpkg
+              /opt/yarn-v* /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+    && find / -xdev -type f -perm /6000 -exec chmod a-s {} +
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
@@ -50,4 +55,4 @@ USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-CMD ["node", "server.js"]
+CMD ["setpriv", "--no-new-privs", "node", "server.js"]

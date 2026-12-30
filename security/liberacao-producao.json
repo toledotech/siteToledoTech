@@ -1,0 +1,6 @@
+{
+  "versao": 1,
+  "politicaPrivacidade": { "aprovada": false, "aprovadoPor": null, "aprovadoEm": null },
+  "conteudo": { "aprovada": false, "aprovadoPor": null, "aprovadoEm": null },
+  "observacao": "Bloqueia a PUBLICAÇÃO da imagem de produção (publicar-producao.yml). Só Fábio aprova; a mudança entra por commit revisado, junto com o texto final da política (sem a linha de versão de homologação). Este arquivo é uma declaração registrada, não prova validação jurídica."
+}
