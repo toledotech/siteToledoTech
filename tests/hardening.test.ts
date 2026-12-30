@@ -15,6 +15,23 @@ test("a imagem final remove os bits setuid/setgid e roda como node", () => {
   assert.match(dockerfile, /^USER node$/m);
 });
 
+test("a imagem inicia o node por setpriv --no-new-privs (NoNewPrivs independe do runtime)", () => {
+  assert.match(dockerfile, /^CMD \["setpriv", "--no-new-privs", "node", "server\.js"\]$/m);
+  assert.doesNotMatch(dockerfile, /apt-get|apk add|install /);
+  assert.match(smoke, /sem --security-opt: PID 1 com NoNewPrivs:1 pela própria imagem/);
+});
+
+test("o script trata NoNewPrivs:1 como obrigatório e falha fechado em consulta inconclusiva", () => {
+  assert.match(verify, /NoNewPrivs obrigatório/);
+  assert.doesNotMatch(verify, /info "PID 1: \$nnp/);
+  assert.doesNotMatch(verify, /info "no-new-privileges NÃO definido/);
+  assert.match(verify, /INCONCLUSIVO=/);
+  assert.match(verify, /não foi possível ler \/proc\/1\/status/);
+  assert.match(verify, /\^Uid:/);
+  assert.match(verify, /fixada pelo digest/);
+  assert.match(verify, /tmpfs sem limite de tamanho|todo tmpfs tem limite de tamanho/);
+});
+
 test("o teste de fumaça confere capacidades, no_new_privs, setuid e o executável do PID 1", () => {
   assert.match(smoke, /CapEff:0000000000000000/);
   assert.match(smoke, /CapBnd:0000000000000000/);

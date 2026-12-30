@@ -6,13 +6,13 @@ no registro; registre só as respostas abaixo. Substitua `NOME` pelo nome do con
 
 **Atalho:** `scripts/verificar-hardening.sh servico NOME` (Swarm) ou `container NOME` executa os itens abaixo, em modo somente leitura,
 e imprime PASS/FALHA (inclui portas do serviço em `Endpoint.Spec.Ports`, mounts e tmpfs efetivos e `CapEff`, `CapBnd` e `NoNewPrivs` do PID 1).
-No Swarm, `no-new-privileges` não existe em serviços: o script o mostra como informação e exige a compensação (sem setuid na imagem e `CapBnd` zerado).
+`NoNewPrivs:1` no PID 1 é **obrigatório** em todos os modos (ausente ou 0 reprova), e o script falha fechado em consulta inconclusiva. No Swarm não há `--security-opt` em serviços: o `NoNewPrivs:1` vem do `setpriv --no-new-privs` que a imagem usa para iniciar o node; sem esse launcher e sem a opção, o script reprova.
 Plano e alternativas em `deploy/producao.md`. O modo `servico` não foi exercitado contra um Swarm real.
 
 | # | Controle exigido | Como conferir (somente leitura) | Esperado |
 |---|---|---|---|
 | 1 | Processo sem root | `docker inspect NOME --format '{{.Config.User}}'` e `docker exec NOME id -u` | `node` ou `1000`; nunca `0` |
-| 2 | Sem escalonamento | `docker inspect NOME --format '{{.HostConfig.SecurityOpt}}'` | contém `no-new-privileges` (ou `=true`); **em serviço Swarm não é possível**: nesse caso exigir a compensação (itens `CapBnd` zerado e imagem sem setuid) |
+| 2 | Sem escalonamento | `docker inspect NOME --format '{{.HostConfig.SecurityOpt}}'` | contém `no-new-privileges` quando o runtime a aplica; **o que é obrigatório é `NoNewPrivs:1` no PID 1** (item de `/proc/1/status`), obtido pela opção do runtime **ou** pelo `setpriv` da imagem |
 | 3 | Sem capacidades | `docker inspect NOME --format '{{.HostConfig.CapDrop}} {{.HostConfig.CapAdd}} {{.HostConfig.Privileged}}'` | `[ALL] [] false` |
 | 4 | Sistema de arquivos somente leitura | `docker inspect NOME --format '{{.HostConfig.ReadonlyRootfs}}'` | `true` |
 | 5 | tmpfs só onde necessário | `docker inspect NOME --format '{{json .HostConfig.Tmpfs}}'` | apenas `/tmp` e `/app/.next/cache` |

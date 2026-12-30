@@ -147,7 +147,7 @@ test("o Dockerfile mantém os padrões de homologação: bloqueado para buscador
 
 test("a imagem final não carrega npm, corepack nem yarn (dependências deles não são usadas em execução)", () => {
   assert.match(dockerfile, /rm -rf \/usr\/local\/lib\/node_modules[^\n]*\\\n[^\n]*\/opt\/yarn-v\*/);
-  assert.match(dockerfile, /CMD \["node", "server\.js"\]/);
+  assert.match(dockerfile, /CMD \["setpriv", "--no-new-privs", "node", "server\.js"\]/);
 });
 
 test("o gate recebe as exceções, a base do Trivy, o package-lock e o digest da base; não há ignore-unfixed global", () => {
@@ -160,4 +160,23 @@ test("o gate recebe as exceções, a base do Trivy, o package-lock e o digest da
   // A produção usa o arquivo padrão: nenhum workflow troca o arquivo de exceções nem filtra o relatório bruto.
   assert.doesNotMatch(production, /excecoes:/);
   assert.doesNotMatch(ci, /excecoes:/);
+});
+
+test("o job de publicar confere o environment e a liberação ANTES de baixar o arquivo, entrar no registro ou enviar", () => {
+  const env = publishJob.indexOf("verificar-environment.mjs producao");
+  const lib = publishJob.indexOf("verificar-liberacao.mjs");
+  const dl = publishJob.indexOf("download-artifact");
+  const login = publishJob.indexOf("docker login");
+  const push = publishJob.indexOf("publish-image.sh publish");
+  assert.ok(env > 0 && lib > env && dl > lib && login > dl && push > login);
+  // A conferência usa a API do GitHub e falha com qualquer erro de rede ou permissão (curl -f, set -e).
+  assert.match(publishJob, /curl -fsS /);
+  assert.match(publishJob, /environments\/producao"/);
+  assert.match(publishJob, /deployment-branch-policies/);
+});
+
+test("o job de construir aplica a liberação de conteúdo antes do build quando for publicar", () => {
+  const lib = buildJob.indexOf("verificar-liberacao.mjs");
+  assert.ok(lib > 0 && lib < buildJob.indexOf("docker/build-push-action"));
+  assert.match(buildJob, /if: \$\{\{ inputs\.publicar \}\}\n {8}env:\n {10}OCULTAR/);
 });

@@ -9,6 +9,14 @@ marca o que depende de acesso que o repositório não tem. Plano e comandos conf
 1. **[Fábio]** Criar o environment `producao` no GitHub (Settings → Environments): revisor obrigatório, **branches de implantação só `main`**.
    Sem ele o GitHub cria o environment **sem proteção** e nada pausa. Hoje só existe o `homologacao` (conferido: revisor obrigatório e
    política de branch). O repositório é público, então o recurso está disponível; o ATLAS/VULCAN não criam environments.
+   **Fail-closed:** o job `publicar` confere pela API do GitHub, **antes** de baixar o arquivo, entrar no registro ou enviar, que o environment
+   existe com revisor obrigatório e implantação limitada exatamente à `main` (`scripts/verificar-environment.mjs`); se faltar, o job
+   reprova sem enviar nada. Não prova **quem** revisa nem substitui revisão independente (conta única: é confirmação deliberada).
+   Ausente o environment, o GitHub o cria sem proteção e o job roda sem pausa, mas é barrado por essa conferência.
+   **Liberação de conteúdo:** publicar também exige `security/liberacao-producao.json` com `politicaPrivacidade` e `conteudo`
+   aprovados por Fábio (hoje **ambos `false`**: a publicação está bloqueada), `ocultar_avisos` ligado e a linha de versão da política
+   sem o texto de homologação (`scripts/verificar-liberacao.mjs`, antes do build e de novo antes do envio). A mudança do arquivo entra
+   por commit revisado junto com o texto final. É declaração registrada, não prova de validação jurídica.
 2. Conteúdo aprovado por Fábio e política de privacidade validada (ver `security/privacidade-levantamento.md`, itens P1 a P7).
 3. Hardening efetivo conferido no serviço de produção (seção 3) **antes** de qualquer tráfego público: é a condição das exceções
    EXC-001 a EXC-012, válidas até **28/01/2027** (inclusive, UTC), sem renovação automática.
@@ -29,8 +37,10 @@ Workflow: `.github/workflows/publicar-producao.yml` (só manual, só `main`). En
    cria a tag final `prod-<sha>`. Nada é reconstruído entre o scan e o envio.
 4. Registrar do resumo: commit, digest (`sha256:…`), ID da imagem (`identidade.txt`), estado `APROVADA`. Qualquer outro estado
    (`NAO_ENVIADO`, `INCERTO`, `QUARENTENA`, `TAG_FINAL_POSSIVEL`) = **não implantar**.
-5. `ocultar_avisos` só se liga com a aprovação editorial e jurídica da política (os avisos "Homologação:" e a linha de versão da
-   política mudam de texto: ver o levantamento). O padrão (desligado) mantém os avisos visíveis.
+5. `ocultar_avisos` só se liga com a aprovação editorial e jurídica da política. **São dois controles distintos:** a chave esconde os
+   avisos "Homologação:", mas a linha "Versão em homologação…" da política é texto fixo e só muda por edição aprovada (ver o
+   levantamento). Para **publicar**, o fluxo exige os dois (chave ligada e versão sem homologação) e a liberação de Fábio; sem isso
+   reprova antes do build. O padrão (desligado) serve só para construir e escanear com os avisos visíveis.
 
 ## 2. Implantação no EasyPanel (serviço novo, sem DNS)
 
@@ -53,7 +63,7 @@ Controles exigidos: processo sem root, sem capacidades, sem escalonamento de pri
 | Sem capacidades | processo sem capacidades por ser uid 1000; smoke confere `CapEff` e `CapBnd` zerados | `--cap-drop ALL` no serviço (suportado pelo Swarm desde a API 1.41) |
 | Raiz somente leitura | smoke roda com `--read-only` e passa | `--read-only` no serviço (suportado) |
 | `tmpfs` | smoke usa `/tmp` e `/app/.next/cache` | `--mount type=tmpfs,…` (o Swarm não aceita `uid=`: usar `tmpfs-mode=1777`) |
-| **`no-new-privileges`** | **não há como exigir em serviço Swarm** (a opção `--security-opt` de `docker run` não existe em `docker service`; fonte: moby/moby#25209, estado atual **[NÃO VERIFICADO]**) | **compensação comprovada na imagem:** todos os bits setuid/setgid foram removidos (`Dockerfile`; o smoke exige zero arquivos setuid/setgid) e `CapBnd` é zero. Sem setuid e sem capacidades, o `no-new-privileges` perde o único caminho que protege |
+| **`no-new-privileges`** | **efetivo na própria imagem:** o contêiner inicia por `setpriv --no-new-privs node server.js` (util-linux, já na base fixada; nenhum pacote novo). O `setpriv` liga `PR_SET_NO_NEW_PRIVS` e faz `exec`: o PID 1 é o `node` com `NoNewPrivs:1`, **sem** depender de `--security-opt` (o Swarm não oferece essa opção em `docker service`; fonte: moby/moby#25209, estado atual **[NÃO VERIFICADO]**) | **obrigatório e verificado:** `NoNewPrivs:1` no PID 1 é exigido em todos os modos do script (ausente ou 0 reprova). Setuid removido e `CapBnd` zerado ficam como defesa adicional, **não** como substituição |
 | Sem porta no host | — | serviço sem `Ports`; o script confere `Endpoint.Spec.Ports` (a malha do Swarm publica por ali, não pelo contêiner) |
 
 **Suporte no EasyPanel: [NÃO VERIFICADO].** Não achei documentação pública que confirme que a interface do EasyPanel expõe
@@ -77,8 +87,11 @@ alternativa seria executar o contêiner fora do EasyPanel (compose do Docker com
 Traefik, mudança de infraestrutura que exige decisão própria.
 
 **Conferência (somente leitura):** `scripts/verificar-hardening.sh servico NOME_DO_SERVICO` (ou `container NOME`). Imprime PASS/FALHA por
-controle e nunca imprime variáveis de ambiente. O modo `servico` ainda **não foi exercitado contra um Swarm real**; o modo `container`
-foi testado localmente contra um contêiner com e sem os controles.
+controle, nunca imprime variáveis de ambiente e **falha fechado**: consulta que falha ou volta vazia nunca vira PASS; exige também imagem fixada
+pelo digest e limite de tamanho em todo `tmpfs`. O modo `servico` ainda **não foi exercitado contra um Swarm real** (**NÃO VERIFICADO**).
+O modo `container` foi testado localmente em contêineres reais: com a imagem sem `--security-opt` (NoNewPrivs:1 pelo `setpriv`), sem o
+launcher e sem a opção (NoNewPrivs:0, reprova), e só com `--security-opt` (NoNewPrivs:1). Como `tmpfs` do Swarm não aceita `uid=`, o
+comando de `docker service update` acima usa `tmpfs-size` e `tmpfs-mode=1777`.
 
 ## 4. DNS, HTTPS e domínio oficial
 
@@ -89,14 +102,28 @@ MX único, SPF presente e **sem DMARC nem CAA** (observação apenas: não faz p
 **Antes da virada [Fábio]:**
 1. Exportar a zona atual (Cloudflare → DNS → Registros → Exportar) e anotar os **valores atuais de origem** de `@` e `www` (a consulta
    pública só mostra os IPs da Cloudflare). Guardar fora do repositório.
-2. Decidir se o proxy da Cloudflare continua ligado em produção (impacta a privacidade: item P2) e o modo SSL.
+2. Manter o proxy atual da Cloudflare (recomendação do ATLAS, condicionada a TLS seguro; impacta a privacidade: item P2) e **confirmar que o modo SSL atual é Full (strict)**, sem baixá-lo.
 3. Não tocar em MX, SPF, DKIM, DMARC nem em outros TXT.
 
+**Modo SSL da Cloudflare: não baixar.** Manter **Full (strict)** o tempo todo: `Full` não valida o certificado de origem (aceita
+qualquer um, inclusive autoassinado) e não deve ser usado nem temporariamente. O proxy atual de `@` e `www` fica como está (proposta do
+ATLAS, condicionada a TLS seguro; nenhuma alteração na Cloudflare nesta rodada). Estratégia de certificado de origem, em ordem de preferência:
+
+1. **Emissão antecipada por DNS-01** (o certificado existe antes de o tráfego chegar): exige que o Traefik do EasyPanel use um resolvedor
+   DNS-01 com token da Cloudflare (um **segredo que só Fábio cria**, com permissão mínima de edição de DNS da zona; não o crio, não o
+   registro). **[NÃO VERIFICADO: se o EasyPanel suporta DNS-01.]**
+2. **Certificado de origem da Cloudflare (Origin CA)**, aceito em Full (strict), instalado como certificado personalizado.
+   **[NÃO VERIFICADO: se o EasyPanel aceita certificado personalizado.]**
+3. **Janela com HTTP-01** (nenhum suporte extra necessário; é o que a homologação já usa, sem proxy): o domínio é adicionado ao serviço
+   no EasyPanel **antes** da virada; na virada, `www` passa a apontar para a VPS e o Let's Encrypt emite pela rota
+   `/.well-known/acme-challenge/` (a rota precisa chegar à origem sem redirecionamento nem bloqueio: conferir "Always Use HTTPS" e regras
+   de WAF da zona). **Até o certificado existir, visitantes recebem erro de TLS da Cloudflare (526) em vez de uma conexão insegura**:
+   é uma janela de indisponibilidade planejada, em horário combinado, com o site anterior preservado e a reversão abaixo pronta. Não
+   há promessa de duração: a emissão depende do Let's Encrypt e da propagação. **[NÃO VERIFICADO: o comportamento exato do Traefik do EasyPanel.]**
+
 **Virada (com go/no-go de Fábio), nesta ordem:**
-1. No EasyPanel, vincular `www.toledotech.com.br` ao `site-producao` com HTTPS (Let's Encrypt, HTTP-01).
-2. No Cloudflare, apontar `www` (e a origem de `@`) para o IP da VPS. **TLS:** o Let's Encrypt só emite depois que o nome chega à VPS;
-   até lá o Traefik serve o certificado padrão. Para não derrubar o site, deixar o SSL da Cloudflare em **Full** durante a emissão e
-   mudar para **Full (strict)** assim que o certificado válido existir **[NÃO VERIFICADO: o comportamento exato do Traefik do EasyPanel]**.
+1. No EasyPanel, vincular `www.toledotech.com.br` ao `site-producao` com HTTPS (Let's Encrypt), com a estratégia 1, 2 ou 3 acima já definida.
+2. No Cloudflare, apontar `www` (e a origem de `@`) para o IP da VPS, **sem mudar o modo SSL**. Conferir o certificado emitido (teste externo abaixo).
 3. Raiz → `www`: regra de redirecionamento 301 na Cloudflare de `toledotech.com.br/*` para `https://www.toledotech.com.br/$1`.
 4. Não ativar "Cache Everything" para HTML: a resposta do Next traz `s-maxage=86400, stale-while-revalidate=518400` e uma página
    desatualizada ficaria até 7 dias no cache. Revisar a política de cache antes de qualquer cache de HTML.
@@ -116,8 +143,8 @@ echo | openssl s_client -connect www.toledotech.com.br:443 -servername www.toled
 
 | Situação | Ação | Tempo |
 |---|---|---|
-| Problema após a virada de DNS | restaurar em `@` e `www` os valores de origem anotados no passo 1 (TTL 300 s); o site anterior segue intacto até a decisão final | ~5 a 10 min |
-| Imagem de produção com defeito | no EasyPanel, trocar a imagem do `site-producao` pelo digest anterior (anotar o digest vigente antes de cada troca) | ~2 min |
+| Problema após a virada de DNS | restaurar em `@` e `www` os valores de origem anotados no passo 1; o site anterior segue intacto até a decisão final. O tempo depende da propagação e do cache da Cloudflare: **sem promessa de duração** (o TTL de 300 s só limita o cache de resolvedores) | variável |
+| Imagem de produção com defeito | no EasyPanel, trocar a imagem do `site-producao` pelo digest anterior (anotar o digest vigente antes de cada troca) | depende do deploy |
 | Imagem reprovada ou em estado incerto | não implantar; manter a quarentena; decisão de uma pessoa sobre o registro | — |
 | Tudo | remover só o `site-producao`; homologação e site anterior não são afetados | — |
 
@@ -152,5 +179,5 @@ Registre só as respostas (PASS/FALHA, versões e a presença ou ausência de `a
 2. Aprovar o environment `homologacao` e depois o `producao` quando o fluxo pausar.
 3. Responder P1 a P7 do levantamento de privacidade e aprovar o texto final (e a assessoria, no que for jurídico).
 4. Criar o serviço no EasyPanel, aplicar e conferir o hardening (seções 2 e 3).
-5. Exportar a zona DNS, decidir o proxy da Cloudflare e fazer a virada (seção 4). Go/no-go final.
+5. Exportar a zona DNS, confirmar Full (strict), escolher a estratégia de certificado de origem e fazer a virada (seção 4). Go/no-go final.
 6. Verificar a cópia do Gator quando existir (01/01/2027) e anotar o resultado; rotacionar o token de leitura do GHCR em ~28/01/2027.
