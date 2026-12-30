@@ -109,3 +109,15 @@ test("a imagem final não carrega npm, corepack nem yarn (dependências deles n�
   assert.match(dockerfile, /rm -rf \/usr\/local\/lib\/node_modules[^\n]*\\\n[^\n]*\/opt\/yarn-v\*/);
   assert.match(dockerfile, /CMD \["node", "server\.js"\]/);
 });
+
+test("o gate recebe as exceções, a base do Trivy, o package-lock e o digest da base; não há ignore-unfixed global", () => {
+  assert.match(scanAction, /--trivy-versao "\$PASTA\/trivy-versao\.json" --package-lock "\$raiz\/package-lock\.json"/);
+  assert.match(scanAction, /--base-digest "\$base" --excecoes "\$raiz\/\$EXCECOES"/);
+  assert.match(scanAction, /default: security\/trivy-excecoes\.json/);
+  assert.match(scanAction, /"\$bin" version --format json/);
+  assert.match(scanAction, /\^ARG NODE_IMAGE=/);
+  assert.doesNotMatch(scanAction, /ignore-unfixed: "true"/);
+  // A produção usa o arquivo padrão: nenhum workflow troca o arquivo de exceções nem filtra o relatório bruto.
+  assert.doesNotMatch(production, /excecoes:/);
+  assert.doesNotMatch(ci, /excecoes:/);
+});

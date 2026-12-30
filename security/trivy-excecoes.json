@@ -1,0 +1,337 @@
+{
+  "versao": 1,
+  "excecoes": [
+    {
+      "id": "EXC-001",
+      "cve": "CVE-2023-45853",
+      "pacote": "zlib1g",
+      "versao": "1:1.2.13.dfsg-1+deb12u1",
+      "severidade": "CRITICAL",
+      "arquitetura": "amd64",
+      "baseImagem": "sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
+      "baseSo": "debian 12.15",
+      "justificativa": "O CVE está no MiniZip (zipOpenNewFileInZip4_64), componente que o pacote zlib1g do Debian 12 não compila nem instala. O site não lê nem grava arquivos ZIP.",
+      "evidencias": [
+        "Imagem avaliada: imagem final construída do Dockerfile do PR #9 (base node:24-bookworm-slim fixada pelo digest acima, Debian 12.15), executada com rede desligada, sistema de arquivos somente leitura e sem capacidades. O processo roda como uid 1000 (node), com CapEff e CapBnd zerados, e o PID 1 é o próprio node (sem systemd e sem shell de serviço).",
+        "Debian Security Tracker, nota para bookworm: zlib <ignored> (contrib/minizip not built and src:zlib not producing binary packages).",
+        "Na imagem final, a busca binária em /usr/lib/x86_64-linux-gnu/libz.so.1.2.13 não encontra os símbolos zipOpen nem zipOpenNewFileInZip.",
+        "O binário do Node não liga a libz do sistema (ldd lista só libc.so.6); o zlib que o Node usa é o embutido (process.versions.zlib = 1.4-02826db).",
+        "O site não tem rota de envio de arquivos nem processamento de ZIP (o código não grava dados do formulário)."
+      ],
+      "responsavel": "Fábio",
+      "criadoEm": "2026-12-30",
+      "validadeMaximaDias": 30,
+      "aprovacao": {
+        "situacao": "pendente",
+        "aprovadoPor": null,
+        "aprovadoEm": null,
+        "revisaoAtlasEm": null,
+        "expiraEm": null
+      }
+    },
+    {
+      "id": "EXC-002",
+      "cve": "CVE-2026-146838",
+      "pacote": "libc6",
+      "versao": "2.36-9+deb12u15",
+      "severidade": "HIGH",
+      "arquitetura": "amd64",
+      "baseImagem": "sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
+      "baseSo": "debian 12.15",
+      "justificativa": "O estouro de buffer exige wcrtomb/wcsrtombs com o charset CP1255, usado só pela locale yi_US (CP1258 não é usado por nenhuma locale). A imagem só tem as locales C, C.utf8 e POSIX e não tem os arquivos para gerar outra, e o app não define locale nem converte charset.",
+      "evidencias": [
+        "Imagem avaliada: imagem final construída do Dockerfile do PR #9 (base node:24-bookworm-slim fixada pelo digest acima, Debian 12.15), executada com rede desligada, sistema de arquivos somente leitura e sem capacidades. O processo roda como uid 1000 (node), com CapEff e CapBnd zerados, e o PID 1 é o próprio node (sem systemd e sem shell de serviço).",
+        "Debian Security Tracker: CP1255 é usado apenas pela locale yi_US; CP1258 tem o mesmo defeito, mas não é suportado por nenhuma locale. Bookworm sem correção.",
+        "Na imagem final, locale -a lista somente C, C.utf8 e POSIX; /usr/share/i18n não existe (localedef não tem charmaps/locales de origem); LANG e LC_* não estão definidos.",
+        "Nenhum código do app (server.js e .next/server) referencia iconv, child_process, windows-1255/1258 ou cp1255/1258.",
+        "Risco residual: os módulos gconv CP1255.so e CP1258.so existem na imagem e o utilitário iconv também. Só ficam alcançáveis por quem executa comandos dentro do contêiner, o que a exigência de hardening operacional (sem shell exposto) e a ausência da locale yi_US limitam."
+      ],
+      "responsavel": "Fábio",
+      "criadoEm": "2026-12-30",
+      "validadeMaximaDias": 30,
+      "aprovacao": {
+        "situacao": "pendente",
+        "aprovadoPor": null,
+        "aprovadoEm": null,
+        "revisaoAtlasEm": null,
+        "expiraEm": null
+      }
+    },
+    {
+      "id": "EXC-003",
+      "cve": "CVE-2026-146838",
+      "pacote": "libc-bin",
+      "versao": "2.36-9+deb12u15",
+      "severidade": "HIGH",
+      "arquitetura": "amd64",
+      "baseImagem": "sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
+      "baseSo": "debian 12.15",
+      "justificativa": "O estouro de buffer exige wcrtomb/wcsrtombs com o charset CP1255, usado só pela locale yi_US (CP1258 não é usado por nenhuma locale). A imagem só tem as locales C, C.utf8 e POSIX e não tem os arquivos para gerar outra, e o app não define locale nem converte charset.",
+      "evidencias": [
+        "Imagem avaliada: imagem final construída do Dockerfile do PR #9 (base node:24-bookworm-slim fixada pelo digest acima, Debian 12.15), executada com rede desligada, sistema de arquivos somente leitura e sem capacidades. O processo roda como uid 1000 (node), com CapEff e CapBnd zerados, e o PID 1 é o próprio node (sem systemd e sem shell de serviço).",
+        "Debian Security Tracker: CP1255 é usado apenas pela locale yi_US; CP1258 tem o mesmo defeito, mas não é suportado por nenhuma locale. Bookworm sem correção.",
+        "Na imagem final, locale -a lista somente C, C.utf8 e POSIX; /usr/share/i18n não existe (localedef não tem charmaps/locales de origem); LANG e LC_* não estão definidos.",
+        "Nenhum código do app (server.js e .next/server) referencia iconv, child_process, windows-1255/1258 ou cp1255/1258.",
+        "Risco residual: os módulos gconv CP1255.so e CP1258.so existem na imagem e o utilitário iconv também. Só ficam alcançáveis por quem executa comandos dentro do contêiner, o que a exigência de hardening operacional (sem shell exposto) e a ausência da locale yi_US limitam."
+      ],
+      "responsavel": "Fábio",
+      "criadoEm": "2026-12-30",
+      "validadeMaximaDias": 30,
+      "aprovacao": {
+        "situacao": "pendente",
+        "aprovadoPor": null,
+        "aprovadoEm": null,
+        "revisaoAtlasEm": null,
+        "expiraEm": null
+      }
+    },
+    {
+      "id": "EXC-004",
+      "cve": "CVE-2025-69720",
+      "pacote": "libtinfo6",
+      "versao": "6.4-4",
+      "severidade": "HIGH",
+      "arquitetura": "amd64",
+      "baseImagem": "sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
+      "baseSo": "debian 12.15",
+      "justificativa": "O defeito está no utilitário de linha de comando infocmp. O site não executa programas externos e nenhum processo da imagem chama o infocmp.",
+      "evidencias": [
+        "Imagem avaliada: imagem final construída do Dockerfile do PR #9 (base node:24-bookworm-slim fixada pelo digest acima, Debian 12.15), executada com rede desligada, sistema de arquivos somente leitura e sem capacidades. O processo roda como uid 1000 (node), com CapEff e CapBnd zerados, e o PID 1 é o próprio node (sem systemd e sem shell de serviço).",
+        "Debian Security Tracker: o estouro está em analyze_string de progs/infocmp.c; nota bookworm: ncurses <no-dsa> (Minor issue).",
+        "Na imagem final, /usr/bin/infocmp existe (pacote ncurses-bin), mas o PID 1 é o node e o código do app não referencia child_process.",
+        "O binário do Node não liga libtinfo (ldd lista só libc.so.6).",
+        "Risco residual: alguém com shell dentro do contêiner poderia rodar infocmp com entrada preparada; mitigado pela exigência de hardening (nonroot, sem shell exposto, sem portas do host nem socket Docker)."
+      ],
+      "responsavel": "Fábio",
+      "criadoEm": "2026-12-30",
+      "validadeMaximaDias": 30,
+      "aprovacao": {
+        "situacao": "pendente",
+        "aprovadoPor": null,
+        "aprovadoEm": null,
+        "revisaoAtlasEm": null,
+        "expiraEm": null
+      }
+    },
+    {
+      "id": "EXC-005",
+      "cve": "CVE-2025-69720",
+      "pacote": "ncurses-base",
+      "versao": "6.4-4",
+      "severidade": "HIGH",
+      "arquitetura": "all",
+      "baseImagem": "sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
+      "baseSo": "debian 12.15",
+      "justificativa": "O defeito está no utilitário de linha de comando infocmp. O site não executa programas externos e nenhum processo da imagem chama o infocmp.",
+      "evidencias": [
+        "Imagem avaliada: imagem final construída do Dockerfile do PR #9 (base node:24-bookworm-slim fixada pelo digest acima, Debian 12.15), executada com rede desligada, sistema de arquivos somente leitura e sem capacidades. O processo roda como uid 1000 (node), com CapEff e CapBnd zerados, e o PID 1 é o próprio node (sem systemd e sem shell de serviço).",
+        "Debian Security Tracker: o estouro está em analyze_string de progs/infocmp.c; nota bookworm: ncurses <no-dsa> (Minor issue).",
+        "Na imagem final, /usr/bin/infocmp existe (pacote ncurses-bin), mas o PID 1 é o node e o código do app não referencia child_process.",
+        "O binário do Node não liga libtinfo (ldd lista só libc.so.6).",
+        "Risco residual: alguém com shell dentro do contêiner poderia rodar infocmp com entrada preparada; mitigado pela exigência de hardening (nonroot, sem shell exposto, sem portas do host nem socket Docker)."
+      ],
+      "responsavel": "Fábio",
+      "criadoEm": "2026-12-30",
+      "validadeMaximaDias": 30,
+      "aprovacao": {
+        "situacao": "pendente",
+        "aprovadoPor": null,
+        "aprovadoEm": null,
+        "revisaoAtlasEm": null,
+        "expiraEm": null
+      }
+    },
+    {
+      "id": "EXC-006",
+      "cve": "CVE-2025-69720",
+      "pacote": "ncurses-bin",
+      "versao": "6.4-4",
+      "severidade": "HIGH",
+      "arquitetura": "amd64",
+      "baseImagem": "sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
+      "baseSo": "debian 12.15",
+      "justificativa": "O defeito está no utilitário de linha de comando infocmp. O site não executa programas externos e nenhum processo da imagem chama o infocmp.",
+      "evidencias": [
+        "Imagem avaliada: imagem final construída do Dockerfile do PR #9 (base node:24-bookworm-slim fixada pelo digest acima, Debian 12.15), executada com rede desligada, sistema de arquivos somente leitura e sem capacidades. O processo roda como uid 1000 (node), com CapEff e CapBnd zerados, e o PID 1 é o próprio node (sem systemd e sem shell de serviço).",
+        "Debian Security Tracker: o estouro está em analyze_string de progs/infocmp.c; nota bookworm: ncurses <no-dsa> (Minor issue).",
+        "Na imagem final, /usr/bin/infocmp existe (pacote ncurses-bin), mas o PID 1 é o node e o código do app não referencia child_process.",
+        "O binário do Node não liga libtinfo (ldd lista só libc.so.6).",
+        "Risco residual: alguém com shell dentro do contêiner poderia rodar infocmp com entrada preparada; mitigado pela exigência de hardening (nonroot, sem shell exposto, sem portas do host nem socket Docker)."
+      ],
+      "responsavel": "Fábio",
+      "criadoEm": "2026-12-30",
+      "validadeMaximaDias": 30,
+      "aprovacao": {
+        "situacao": "pendente",
+        "aprovadoPor": null,
+        "aprovadoEm": null,
+        "revisaoAtlasEm": null,
+        "expiraEm": null
+      }
+    },
+    {
+      "id": "EXC-007",
+      "cve": "CVE-2026-91094",
+      "pacote": "dpkg",
+      "versao": "1.21.23",
+      "severidade": "HIGH",
+      "arquitetura": "amd64",
+      "baseImagem": "sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
+      "baseSo": "debian 12.15",
+      "justificativa": "O defeito está no desempacotamento de pacotes-fonte 3.0 (quilt) pelo dpkg-source, que não existe na imagem. O site não instala nem desempacota pacotes Debian.",
+      "evidencias": [
+        "Imagem avaliada: imagem final construída do Dockerfile do PR #9 (base node:24-bookworm-slim fixada pelo digest acima, Debian 12.15), executada com rede desligada, sistema de arquivos somente leitura e sem capacidades. O processo roda como uid 1000 (node), com CapEff e CapBnd zerados, e o PID 1 é o próprio node (sem systemd e sem shell de serviço).",
+        "Debian Security Tracker: a travessia de diretório ocorre ao desempacotar pacote-fonte 3.0 (quilt) com .pc malicioso; nota bookworm: dpkg <postponed> (Minor issue).",
+        "Na imagem final, command -v dpkg-source retorna ausente (existem dpkg e dpkg-deb, que não executam esse fluxo).",
+        "O código do app não executa programas externos."
+      ],
+      "responsavel": "Fábio",
+      "criadoEm": "2026-12-30",
+      "validadeMaximaDias": 30,
+      "aprovacao": {
+        "situacao": "pendente",
+        "aprovadoPor": null,
+        "aprovadoEm": null,
+        "revisaoAtlasEm": null,
+        "expiraEm": null
+      }
+    },
+    {
+      "id": "EXC-008",
+      "cve": "CVE-2026-41992",
+      "pacote": "gzip",
+      "versao": "1.12-1",
+      "severidade": "HIGH",
+      "arquitetura": "amd64",
+      "baseImagem": "sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
+      "baseSo": "debian 12.15",
+      "justificativa": "O defeito exige um único gzip -d processando um arquivo LZW malicioso e em seguida um LZH malicioso. O site não chama o utilitário gzip; a compressão HTTP usa o zlib embutido do Node.",
+      "evidencias": [
+        "Imagem avaliada: imagem final construída do Dockerfile do PR #9 (base node:24-bookworm-slim fixada pelo digest acima, Debian 12.15), executada com rede desligada, sistema de arquivos somente leitura e sem capacidades. O processo roda como uid 1000 (node), com CapEff e CapBnd zerados, e o PID 1 é o próprio node (sem systemd e sem shell de serviço).",
+        "Debian Security Tracker: leitura fora dos limites na descompressão LZH quando um arquivo LZW e um LZH são processados na mesma chamada de gzip -d; nota bookworm: gzip <postponed> (Minor issue).",
+        "Na imagem final, /usr/bin/gzip existe, mas o app não referencia child_process e não recebe arquivos de usuários.",
+        "Risco residual: uso manual do gzip por quem tiver shell no contêiner; mitigado pelo hardening operacional."
+      ],
+      "responsavel": "Fábio",
+      "criadoEm": "2026-12-30",
+      "validadeMaximaDias": 30,
+      "aprovacao": {
+        "situacao": "pendente",
+        "aprovadoPor": null,
+        "aprovadoEm": null,
+        "revisaoAtlasEm": null,
+        "expiraEm": null
+      }
+    },
+    {
+      "id": "EXC-009",
+      "cve": "CVE-2026-54369",
+      "pacote": "libacl1",
+      "versao": "2.3.1-3",
+      "severidade": "HIGH",
+      "arquitetura": "amd64",
+      "baseImagem": "sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
+      "baseSo": "debian 12.15",
+      "justificativa": "O defeito exige um programa PRIVILEGIADO que chame acl_get_file/acl_set_file/acl_extended_file/acl_delete_def_file com um caminho cujo componente o atacante controla. Na imagem o app roda como uid 1000, sem capacidades, e nenhum binário privilegiado liga a libacl.",
+      "evidencias": [
+        "Imagem avaliada: imagem final construída do Dockerfile do PR #9 (base node:24-bookworm-slim fixada pelo digest acima, Debian 12.15), executada com rede desligada, sistema de arquivos somente leitura e sem capacidades. O processo roda como uid 1000 (node), com CapEff e CapBnd zerados, e o PID 1 é o próprio node (sem systemd e sem shell de serviço).",
+        "Debian Security Tracker: libacl segue symlinks nas funções acl_*_file(); o risco vale para 'privileged caller' com caminho controlado pelo atacante; nota bookworm: acl <postponed> (Minor issue; a correção adiciona nova ABI acl_*_at()).",
+        "Na imagem final, o processo roda como uid=1000(node), CapEff=0 e CapBnd=0; getfacl e setfacl não existem.",
+        "Binários que ligam libacl.so.1 (verificado com ldd em /bin, /usr/bin, /usr/sbin e /sbin): cp, install, mv, sed e tar. Nenhum dos binários SUID/SGID da imagem (mount, su, passwd, chage, gpasswd, chfn, chsh, newgrp, expiry, umount, unix_chkpwd) liga a libacl.",
+        "O sistema de arquivos do contêiner não usa ACL (nenhum mount com 'acl' em /proc/mounts) e o app não executa programas externos.",
+        "Risco residual: um operador que rode cp, mv, tar ou install como root dentro do contêiner sobre diretório controlável pelo app; mitigado por não usar docker exec como root nem montar volumes graváveis (exigências de hardening operacional)."
+      ],
+      "responsavel": "Fábio",
+      "criadoEm": "2026-12-30",
+      "validadeMaximaDias": 30,
+      "aprovacao": {
+        "situacao": "pendente",
+        "aprovadoPor": null,
+        "aprovadoEm": null,
+        "revisaoAtlasEm": null,
+        "expiraEm": null
+      }
+    },
+    {
+      "id": "EXC-010",
+      "cve": "CVE-2026-16742",
+      "pacote": "libsystemd0",
+      "versao": "252.39-1~deb12u2",
+      "severidade": "HIGH",
+      "arquitetura": "amd64",
+      "baseImagem": "sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
+      "baseSo": "debian 12.15",
+      "justificativa": "O defeito está no systemd-homed (escalonamento local de usuário gerenciado por homed). A imagem não contém systemd-homed, homectl nem unidades homed; só as bibliotecas libsystemd0 e libudev1 estão instaladas e o contêiner não roda systemd.",
+      "evidencias": [
+        "Imagem avaliada: imagem final construída do Dockerfile do PR #9 (base node:24-bookworm-slim fixada pelo digest acima, Debian 12.15), executada com rede desligada, sistema de arquivos somente leitura e sem capacidades. O processo roda como uid 1000 (node), com CapEff e CapBnd zerados, e o PID 1 é o próprio node (sem systemd e sem shell de serviço).",
+        "Debian Security Tracker: escalonamento local no systemd-homed; nota bookworm: systemd <postponed> (Minor issue).",
+        "Na imagem final, homectl e systemd-homed estão ausentes e não existe nenhuma unidade homed em /usr/lib/systemd/system nem em /lib/systemd/system.",
+        "O PID 1 do contêiner é o node, não o systemd."
+      ],
+      "responsavel": "Fábio",
+      "criadoEm": "2026-12-30",
+      "validadeMaximaDias": 30,
+      "aprovacao": {
+        "situacao": "pendente",
+        "aprovadoPor": null,
+        "aprovadoEm": null,
+        "revisaoAtlasEm": null,
+        "expiraEm": null
+      }
+    },
+    {
+      "id": "EXC-011",
+      "cve": "CVE-2026-16742",
+      "pacote": "libudev1",
+      "versao": "252.39-1~deb12u2",
+      "severidade": "HIGH",
+      "arquitetura": "amd64",
+      "baseImagem": "sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
+      "baseSo": "debian 12.15",
+      "justificativa": "O defeito está no systemd-homed (escalonamento local de usuário gerenciado por homed). A imagem não contém systemd-homed, homectl nem unidades homed; só as bibliotecas libsystemd0 e libudev1 estão instaladas e o contêiner não roda systemd.",
+      "evidencias": [
+        "Imagem avaliada: imagem final construída do Dockerfile do PR #9 (base node:24-bookworm-slim fixada pelo digest acima, Debian 12.15), executada com rede desligada, sistema de arquivos somente leitura e sem capacidades. O processo roda como uid 1000 (node), com CapEff e CapBnd zerados, e o PID 1 é o próprio node (sem systemd e sem shell de serviço).",
+        "Debian Security Tracker: escalonamento local no systemd-homed; nota bookworm: systemd <postponed> (Minor issue).",
+        "Na imagem final, homectl e systemd-homed estão ausentes e não existe nenhuma unidade homed em /usr/lib/systemd/system nem em /lib/systemd/system.",
+        "O PID 1 do contêiner é o node, não o systemd."
+      ],
+      "responsavel": "Fábio",
+      "criadoEm": "2026-12-30",
+      "validadeMaximaDias": 30,
+      "aprovacao": {
+        "situacao": "pendente",
+        "aprovadoPor": null,
+        "aprovadoEm": null,
+        "revisaoAtlasEm": null,
+        "expiraEm": null
+      }
+    },
+    {
+      "id": "EXC-012",
+      "cve": "CVE-2026-9538",
+      "pacote": "perl-base",
+      "versao": "5.36.0-7+deb12u4",
+      "severidade": "HIGH",
+      "arquitetura": "amd64",
+      "baseImagem": "sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
+      "baseSo": "debian 12.15",
+      "justificativa": "O defeito está no módulo Archive::Tar, que não existe na imagem (só o perl-base), e o efeito descrito é exaustão de memória. O site não executa Perl.",
+      "evidencias": [
+        "Imagem avaliada: imagem final construída do Dockerfile do PR #9 (base node:24-bookworm-slim fixada pelo digest acima, Debian 12.15), executada com rede desligada, sistema de arquivos somente leitura e sem capacidades. O processo roda como uid 1000 (node), com CapEff e CapBnd zerados, e o PID 1 é o próprio node (sem systemd e sem shell de serviço).",
+        "Debian Security Tracker: Archive::Tar anterior à 3.10 permite exaustão de memória por tamanho forjado em cabeçalho tar; nota bookworm: perl <postponed> (Minor issue).",
+        "Na imagem final, 'perl -MArchive::Tar -e 1' falha com 'Can't locate Archive/Tar.pm'.",
+        "O código do app não executa programas externos."
+      ],
+      "responsavel": "Fábio",
+      "criadoEm": "2026-12-30",
+      "validadeMaximaDias": 30,
+      "aprovacao": {
+        "situacao": "pendente",
+        "aprovadoPor": null,
+        "aprovadoEm": null,
+        "revisaoAtlasEm": null,
+        "expiraEm": null
+      }
+    }
+  ]
+}
