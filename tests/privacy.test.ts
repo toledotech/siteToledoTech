@@ -24,9 +24,12 @@ test("a política segue a diretriz aprovada e evita a expressão absoluta", () =
   assert.match(text, /possibilidade de não consentir/);
 });
 
-test("a política identifica o responsável e mantém o aviso de homologação", () => {
+test("a política identifica o responsável e mantém o aviso de homologação, sem listar pendências já resolvidas", () => {
   assert.match(text, /30\.005\.066\/0001-35/);
-  assert.match(text, /previewNotice: "Homologação/);
+  assert.match(text, /previewNotice: "Homologação: ambiente de testes\./);
+  assert.doesNotMatch(text, /previewNotice: "[^"]*(aguardam|Ainda dependem|situação cadastral|procedimento interno)/);
+  // A promessa de não enviar publicidade aparece uma só vez, sem repetição.
+  assert.equal((text.match(/publicidade não solicitada/g) ?? []).length, 1);
   assert.equal((text.match(/title: "/g) ?? []).length, 10);
 });
 

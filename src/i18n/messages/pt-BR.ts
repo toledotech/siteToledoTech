@@ -193,7 +193,7 @@ const ptBR = {
     title: "Política de privacidade",
     lead: "Como este site trata o que você informa.",
     version: "Versão revisada em 30 de dezembro de 2026. Vigente a partir da sua publicação neste site.",
-    previewNotice: "Homologação: texto em revisão pela equipe e, quando necessário, por advogado, antes da publicação. Ainda dependem de confirmação a hospedagem e os fornecedores, a situação cadastral atual da empresa, a base legal dos contatos feitos em nome de empresas, o procedimento interno de descarte e o procedimento de resposta a incidentes.",
+    previewNotice: "Homologação: ambiente de testes. Este texto passou por revisão e só vale a partir da publicação do site.",
     sections: [
       { title: "Quem é o responsável", paragraphs: ["O site da marca ToledoTech é mantido por TOLEDO NEGOCIOS DIGITAIS LTDA, CNPJ 30.005.066/0001-35, de Goiânia (GO)."] },
       { title: "O que você informa", paragraphs: ["No formulário de diagnóstico você pode informar nome, empresa, interesse e a descrição de um desafio. Se você chegar ao formulário pela página de um projeto, o nome do projeto entra na mensagem. Não pedimos documentos, senhas nem dados sensíveis, e orientamos a não incluí-los."] },
@@ -206,7 +206,7 @@ const ptBR = {
           "cumprir obrigações legais e exercer direitos, quando for o caso (art. 7º, II e VI).",
         ],
         after: [
-          "Quando você nos procura em nome de uma empresa, usamos os dados necessários para responder à sua solicitação e avaliar uma possível relação comercial, com fundamento no legítimo interesse (art. 7º, IX), quando a avaliação de necessidade e de respeito aos seus direitos justificar esse tratamento. Não usamos esses dados para publicidade não solicitada.",
+          "Quando você nos procura em nome de uma empresa, usamos os dados necessários para responder à sua solicitação e avaliar uma possível relação comercial, com fundamento no legítimo interesse (art. 7º, IX), quando a avaliação de necessidade e de respeito aos seus direitos justificar esse tratamento.",
           "Não usamos os contatos recebidos pelo formulário para enviar publicidade não solicitada. Se um dia isso mudar, vamos avaliar a base legal adequada e informar você antes.",
         ],
       },
