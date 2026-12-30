@@ -82,3 +82,8 @@ test("o Dockerfile mantém os padrões de homologação: bloqueado para buscador
   assert.match(dockerfile, /ARG NEXT_PUBLIC_SITE_INDEXABLE=\n/);
   assert.match(dockerfile, /ARG NEXT_PUBLIC_SITE_HIDE_HOMOLOGATION_NOTICE=\n/);
 });
+
+test("a imagem final não carrega npm, corepack nem yarn (dependências deles não são usadas em execução)", () => {
+  assert.match(dockerfile, /rm -rf \/usr\/local\/lib\/node_modules[^\n]*\\\n[^\n]*\/opt\/yarn-v\*/);
+  assert.match(dockerfile, /CMD \["node", "server\.js"\]/);
+});

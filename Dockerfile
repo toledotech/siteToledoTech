@@ -37,7 +37,12 @@ FROM ${NODE_IMAGE} AS runner
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 # Pasta de cache do Next gravável pelo usuário sem privilégios (permite rodar com sistema de arquivos somente leitura).
-RUN mkdir -p /app/.next/cache && chown -R node:node /app
+# Remove npm, npx, corepack e yarn da imagem final: o site roda com `node server.js` e não usa gerenciador de pacotes em execução.
+# Eles vêm na imagem base do Node e trazem dependências próprias (ex.: tar) com vulnerabilidades HIGH que o site nunca executa;
+# tirá-los reduz a superfície e o ruído do scan. As dependências do site (já compiladas no standalone) não mudam.
+RUN mkdir -p /app/.next/cache && chown -R node:node /app \
+    && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+              /opt/yarn-v* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
